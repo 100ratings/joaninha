@@ -4,7 +4,7 @@ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const aiSource=html.slice(html.indexOf(' const AI_ENDPOINT='),html.indexOf(' // Source-of-truth category and list logic'));
 const replySource=html.slice(html.indexOf(' async function startReply('),html.indexOf(' function refreshJump()'));
 class Element{
- constructor(){this.dataset={};this.children=[];this.value='';this.hidden=false;this._text='';this.attrs={};const classes=new Set();this.classList={add:c=>classes.add(c),remove:c=>classes.delete(c),contains:c=>classes.has(c),toggle:(c,on)=>on?classes.add(c):classes.delete(c)};}
+ constructor(){this.dataset={};this.children=[];this.value='';this.hidden=false;this._text='';this.attrs={};this.style={animationDelay:'',removeProperty:k=>{if(k==='animation-delay')this.style.animationDelay=''}};const classes=new Set();this.classList={add:c=>classes.add(c),remove:c=>classes.delete(c),contains:c=>classes.has(c),toggle:(c,on)=>on?classes.add(c):classes.delete(c)};}
  get textContent(){return this._text+this.children.map(n=>n.textContent).join('')}
  set textContent(value){this._text=String(value);this.children=[]}
  appendChild(node){this.children.push(node);return node}
@@ -28,6 +28,7 @@ function harness(){
    if(route==='/respond')result={ok:true,text:body.mode==='shitbot'?'Alex, duas vezes ao dia, verde-musgo e consistência média':'Resposta geral'};
    return {ok:true,json:async()=>result};
   },setTimeout:(fn,delay)=>delay>10000?null:setTimeout(fn,0),clearTimeout,
+  REPLY_TOKEN_GAP_MS:40,REPLY_FADE_MS:250,
   scene:'home',keyboard:false,drawer:false,peekPanelOpen:false,activeSettingsTab:'api',
   generating:false,timer:null,replyToken:0,gridDigits:'',activeGridList:null,
   draft:'',caretPos:0,capsLocked:false,shiftNext:true,numberGridEnabled:false,numberGridVisible:false,
@@ -49,7 +50,7 @@ function harness(){
   revealReplyOpening:({ordered,target,onFinish})=>{for(const item of ordered){const node=new Element();node.textContent=item;target.appendChild(node)};setTimeout(onFinish,0);return {dispose(){}}},
   diag:{event(){}},console
  });
- vm.runInContext(aiSource+replySource+';this.start=startReply;this.configure=configureApi;this.reveal=revealShitbot;this.getMode=()=>({armed:shitbotArmed,pending:!!shitbotPending,fallback:apiFallback});',c);
+ vm.runInContext(aiSource+replySource+';this.start=startReply;this.configure=configureApi;this.reveal=revealShitbot;this.renderText=renderAIText;this.animateText=animateAIText;this.disposeText=disposeAITextOpening;this.getOpening=()=>openingAIText;this.getMode=()=>({armed:shitbotArmed,pending:!!shitbotPending,fallback:apiFallback});',c);
  const wait=()=>new Promise(r=>setTimeout(r,15));
  return {c,$,calls,storage,scroller,send:async(...args)=>{await c.start(...args);await wait();return $('answerIntro').textContent},wait};
 }
@@ -94,5 +95,32 @@ test('local routing, configurable fallback, contextual AI, controlled ShitBot an
  const full=h.$('answerIntro').textContent;
  assert.ok(full.startsWith(first));assert.match(full,/dama de copas/);
  assert.equal(h.calls.length,before+1);assert.equal(h.c.reveal(),false);
+ await h.wait();assert.equal(h.c.scene,'end');
  assert.match(await h.send('pergunta geral'),/Desculpe/);assert.equal(h.calls.length,before+1);
+});
+
+test('AI only: every word animates through completion while geometry and content are reserved',async()=>{
+ const h=harness(),intro=h.$('answerIntro');
+ const text=Array.from({length:300},(_,i)=>'palavra'+i).join(' ')+'\n\n[ainda analisando...]';
+ const tokens=h.c.renderText(intro,text,'shitbot',true);
+ assert.equal(intro.textContent,text);
+ assert.equal(tokens.length,302);
+ h.c.animateText(h.c.replyToken,tokens);
+ assert.equal(h.c.scene,'list');
+ assert.equal(h.c.generating,true);
+ assert.equal(tokens[0].style.animationDelay,'250ms');
+ assert.equal(tokens[301].style.animationDelay,'12290ms');
+ assert.ok(tokens.every(token=>token.classList.contains('streaming')));
+ assert.equal(intro.textContent,text);
+ // No viewport cutoff or scrolling handlers for AI: all 302 words are animated.
+ assert.match(html,/#answerIntro\.ai-text \.ai-stream-token\.streaming\{\s*animation:reply-stream-in 250ms ease-out both;/);
+ assert.match(html,/#app\.scene-list #answerIntro\.ai-text\{animation:none\}/);
+ h.c.disposeText();
+ assert.ok(tokens.every(token=>!token.classList.contains('streaming')&&!token.style.animationDelay));
+ assert.equal(intro.textContent,text);
+ // Saved/history text is restored without animation.
+ const restored=h.c.renderText(intro,text,'shitbot');
+ assert.equal(restored.length,0);
+ assert.equal(intro.textContent,text);
+ assert.equal(h.c.getOpening(),null);
 });

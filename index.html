@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ChatGPT">
-<link rel="manifest" href="./manifest.webmanifest?v=170">
-<link rel="apple-touch-icon" href="./icon-192.png?v=170">
+<link rel="manifest" href="./manifest.webmanifest?v=171">
+<link rel="apple-touch-icon" href="./icon-192.png?v=171">
 <title>ChatGPT</title>
 <script>
 /* Restore the chosen appearance before the first paint. */
@@ -774,6 +774,12 @@ html[data-theme="light"] #themePicker .theme-option[aria-checked="true"]::after{
 #peekTabApi .api-help{font-size:12px;line-height:1.35;opacity:.8;margin:7px 0}
 #answerIntro.ai-text,.archived-intro.ai-text{white-space:pre-wrap;overflow-wrap:anywhere}
 #answerIntro.ai-text strong,.archived-intro.ai-text strong{font-weight:700}
+/* V171: AI is the sole full-response animation exception. All word slots
+   have their final layout from the first frame; only opacity changes. */
+#app.scene-list #answerIntro.ai-text{animation:none}
+#answerIntro.ai-text .ai-stream-token.streaming{
+ animation:reply-stream-in 250ms ease-out both;
+}
 .peek-tabs #peekTabUpdatesButton{font-size:11px;padding:0 2px}
 #peekPanel .peek-footer[hidden],#peekStorageStatus[hidden]{display:none!important}
 #peekTabUpdates{padding:7px 0 2px}
@@ -1116,7 +1122,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    </div>
    <div id="peekTabUpdates" role="tabpanel" aria-labelledby="peekTabUpdatesButton">
     <div class="peek-hint">Versão instalada</div>
-    <div id="updateVersionText" class="update-version">V170</div>
+    <div id="updateVersionText" class="update-version">V171</div>
     <div id="updateStatus" class="update-status" role="status" aria-live="polite">Verificando…</div>
     <div class="update-buttons">
      <button id="checkUpdatesBtn" type="button">Verificar</button>
@@ -1158,10 +1164,10 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   </section>
  </main>
 </div>
-<script src="./chat-test-gpt-2-diag.js?v=170"></script>
-<script src="./joaninha-list-manager.js?v=170"></script>
-<script src="./joaninha-work-config.js?v=170"></script>
-<script src="./joaninha-palavras.js?v=170"></script>
+<script src="./chat-test-gpt-2-diag.js?v=171"></script>
+<script src="./joaninha-list-manager.js?v=171"></script>
+<script src="./joaninha-work-config.js?v=171"></script>
+<script src="./joaninha-palavras.js?v=171"></script>
 <script>
 (function(){
  'use strict';
@@ -1174,7 +1180,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  const AI_ENDPOINT='https://joaninha-ai.omentalistademian.workers.dev';
  const AI_ACCESS_KEY='joaninha-ai-access-v1',AI_FALLBACK_KEY='joaninha-ai-fallback-v1',AI_CONFIGURED_KEY='joaninha-ai-configured-v1';
  let apiAccess='',apiFallback=false,apiConfigured=false,apiBusy=false,apiSettingsController=null;
- let aiReplyController=null,shitbotArmed=false,shitbotPending=null;
+ let aiReplyController=null,shitbotArmed=false,shitbotPending=null,openingAIText=null;
  const SHITBOT_MARKER='[ainda analisando...]';
  const SHITBOT_CONTINUATION='🤖 Peço desculpas pela imprecisão anterior. Nem todas as cartas vermelhas são números.\n\nO que me confundiu foi o fragmento de um milho nas fezes.\n\nMas o padrão agora está mais claro. Provavelmente é a dama de copas. 🤖';
  try{
@@ -1259,32 +1265,76 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  function shitbotCommand(message){
   return /^(?:(?:ative|ativar|ativa|ligue)\s+(?:o\s+)?)?modo\s+shit\s*bot(?:\s*8000)?[\s.!?]*$/i.test(message.trim());
  }
- function renderAIText(intro,text,mode){
-  intro.classList.add('ai-text');intro.dataset.aiMode=mode;
-  intro.textContent=text;
-  if(mode==='shitbot'){
-   const index=text.indexOf(SHITBOT_MARKER);
-   if(index>=0){
-    const strong=document.createElement('strong');strong.textContent=SHITBOT_MARKER;
-    intro.replaceChildren(document.createTextNode(text.slice(0,index)),strong,document.createTextNode(text.slice(index+SHITBOT_MARKER.length)));
-   }
+ function appendAITextTokens(target,text){
+  const tokens=[];
+  for(const part of text.split(/(\s+)/)){
+   if(!part)continue;
+   if(/^\s+$/.test(part)){target.appendChild(document.createTextNode(part));continue;}
+   const span=document.createElement('span');
+   span.className='ai-stream-token';
+   span.textContent=part;
+   target.appendChild(span);tokens.push(span);
   }
+  return tokens;
+ }
+ function renderAIText(intro,text,mode,animate=false){
+  intro.classList.add('ai-text');intro.dataset.aiMode=mode;
+  intro.replaceChildren();
+  const tokens=[];
+  function append(target,value){
+   if(animate)tokens.push(...appendAITextTokens(target,value));
+   else target.appendChild(document.createTextNode(value));
+  }
+  const index=mode==='shitbot'?text.indexOf(SHITBOT_MARKER):-1;
+  if(index>=0){
+   append(intro,text.slice(0,index));
+   const strong=document.createElement('strong');
+   append(strong,SHITBOT_MARKER);intro.appendChild(strong);
+   append(intro,text.slice(index+SHITBOT_MARKER.length));
+  }else append(intro,text);
+  return tokens;
  }
  function clearAIText(intro){intro.classList.remove('ai-text');delete intro.dataset.aiMode;}
- function finishAIReply(token,text,mode){
-  if(token!==replyToken)return;
-  settleFollowupScroll();renderAIText($('answerIntro'),text,mode);
-  list.replaceChildren();showScene('list');generating=true;updateComposer();
+ function disposeAITextOpening(){
+  if(!openingAIText)return;
+  for(const span of openingAIText){
+   span.classList.remove('streaming');span.style.removeProperty('animation-delay');
+  }
+  openingAIText=null;
+ }
+ function animateAIText(token,tokens){
+  // Identical word fade/cadence to regular list openings, but no viewport
+  // cutoff or scroll interruption for the entire AI-generated response.
+  disposeAITextOpening();
+  openingAIText=tokens;
+  const startDelay=250;
+  tokens.forEach((span,index)=>{
+   span.style.animationDelay=(startDelay+index*REPLY_TOKEN_GAP_MS)+'ms';
+   span.classList.add('streaming');
+  });
+  showScene('list');generating=true;updateComposer();
+  const duration=startDelay+Math.max(0,tokens.length-1)*REPLY_TOKEN_GAP_MS+REPLY_FADE_MS;
   timer=setTimeout(()=>{
    if(token!==replyToken)return;
+   disposeAITextOpening();
    timer=null;showScene('end');generating=false;updateComposer();refreshJump();rememberCompletedConversation();
-  },450);
+  },duration);
+  refreshJump();
+ }
+ function finishAIReply(token,text,mode){
+  if(token!==replyToken)return;
+  settleFollowupScroll();
+  const tokens=renderAIText($('answerIntro'),text,mode,true);
+  list.replaceChildren();animateAIText(token,tokens);
  }
  function revealShitbot(){
   if(!shitbotPending||shitbotPending.token!==replyToken||scene!=='end'||keyboard||drawer||peekPanelOpen||document.hidden)return false;
   const intro=$('answerIntro');shitbotPending=null;
-  intro.appendChild(document.createTextNode('\n\n'+SHITBOT_CONTINUATION));
-  rememberCompletedConversation();refreshJump();return true;
+  // Keep the first response and its marker fixed, animate only the newly
+  // appended continuation, never regenerate or call the API again.
+  const tokens=appendAITextTokens(intro,'\n\n'+SHITBOT_CONTINUATION);
+  animateAIText(replyToken,tokens);
+  return true;
  }
  let shitbotTouch=null;
  scroller.addEventListener('touchstart',event=>{
@@ -1410,7 +1460,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
    throw Error('lista offline indisponível');
   const offlineHint=navigator.onLine===false?'&offline=1':'';
-  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=170&ts='+Date.now()+offlineHint,{cache:'no-store'});
+  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=171&ts='+Date.now()+offlineHint,{cache:'no-store'});
   if(!response.ok)throw Error('lista nao disponivel');
   const raw=await response.text();
   return raw.replace(/^\uFEFF/,'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
@@ -1750,7 +1800,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(out.some(item=>item===undefined))throw Error('lista preparada incompleta');
   return {ordered:out,reservedPosition:position};
  }
- const GPT_TEST_VERSION=170;
+ const GPT_TEST_VERSION=171;
  let scene='home', keyboard=false, draft='', drawer=false, generating=false, timer=null, longTimer=null, wasLong=false;
  // The number grid owns its own input state, independent of secret keyboard typing.
  let numberGridVisible=false,gridDigits='',gridGesture=null;
@@ -2000,7 +2050,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    wordCorpusPromise=(async()=>{
     if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
      throw Error('Vocabulário offline indisponível');
-    const response=await fetch('./joaninha-palavras-ptbr.txt?v=170');
+    const response=await fetch('./joaninha-palavras-ptbr.txt?v=171');
     if(!response.ok)throw Error('Vocabulário indisponível');
     return JoaninhaWords.cleanWords(await response.text());
    })().catch(error=>{wordCorpusPromise=null;throw error;});
@@ -2026,6 +2076,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   replyToken++;
   disposeReplyOpening();
   disposeWordList();
+  disposeAITextOpening();
   aiReplyController?.abort();aiReplyController=null;shitbotArmed=false;shitbotPending=null;
   cancelFollowupScroll();
   stopAuto();
@@ -2171,6 +2222,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  async function startReply(message,forcedPosition=null,options=null,secondaryPosition=null){
   const token=++replyToken;
   aiReplyController?.abort();aiReplyController=null;shitbotPending=null;
+  disposeAITextOpening();
   activeGridList=null;gridDigits='';
   stopAuto();
   closeAnswerOptions();
