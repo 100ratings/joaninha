@@ -3,6 +3,18 @@
   'use strict';
   const handler = root.webkit.messageHandlers.nativeRuntime;
   const request = payload => handler.postMessage(payload);
+  // Only this native build has removed the form accessory bar. Reuse the
+  // actual visualViewport keyboard measurement, without the PWA's 34px
+  // accessory compensation; the existing composer formula adds 12px.
+  function installNativeKeyboardLayout(){
+    if(document.getElementById('joaninha-native-keyboard-layout'))return;
+    const style=document.createElement('style');
+    style.id='joaninha-native-keyboard-layout';
+    style.textContent='html #app.keyboard-on{--ios-accessory-gap:0px;--composer-vertical-offset:0px;}';
+    (document.head||document.documentElement).appendChild(style);
+  }
+  if(document.documentElement)installNativeKeyboardLayout();
+  else document.addEventListener('DOMContentLoaded',installNativeKeyboardLayout,{once:true});
   root.__joaninhaNativeReload = () => request({op:'reload'});
   try { Object.defineProperty(navigator,'standalone',{value:true,configurable:true}); } catch {}
   // Persist the existing site's keys across release directories and restarts.

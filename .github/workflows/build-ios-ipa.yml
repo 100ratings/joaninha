@@ -89,7 +89,7 @@ jobs:
             'CFBundleName':'ChɑtGPT',
             'CFBundlePackageType':'APPL',
             'CFBundleShortVersionString':'1.0.'+str(version),
-            'CFBundleVersion':str(version)+'.1',
+            'CFBundleVersion':str(version)+'.2',
             'CFBundleSupportedPlatforms':['iPhoneOS'],
             'MinimumOSVersion':'15.0',
             'LSRequiresIPhoneOS':True,
@@ -125,7 +125,7 @@ jobs:
             for scale in [2,3]:
               filename=f'AppIcon60x60@{scale}x.png'
               assert z.read(root+filename)==pathlib.Path('ios',filename).read_bytes()
-            assert p['CFBundleVersion']==str(json.loads(pathlib.Path('index-version.json').read_text())['version'])+'.1'
+            assert p['CFBundleVersion']==str(json.loads(pathlib.Path('index-version.json').read_text())['version'])+'.2'
             assert z.read(root+'NativeBridge.js')==pathlib.Path('ios/NativeBridge.js').read_bytes()
             assert z.read(root+'Joaninha')[:4] == b'\xcf\xfa\xed\xfe'
             web=pathlib.Path('build/Payload/Joaninha.app/web')

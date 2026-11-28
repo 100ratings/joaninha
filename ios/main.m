@@ -316,6 +316,17 @@ static NSURL *RawURL(NSString *commit, NSString *path) {
 #import <UIKit/UIKit.h>
 #import <WebKit/WebKit.h>
 
+// Keep the real system keyboard, but omit WebKit's form-navigation toolbar.
+// WKContentView delegates this UIResponder accessor to its owning WKWebView.
+// A scoped subclass is sufficient; no private API or method swizzling needed.
+@interface JoaninhaWebView : WKWebView
+@end
+@implementation JoaninhaWebView
+- (UIView *)inputAccessoryView {
+  return nil;
+}
+@end
+
 @interface JoaninhaController : UIViewController <WKScriptMessageHandler, WKScriptMessageHandlerWithReply, WKNavigationDelegate>
 @property(nonatomic, strong) WKWebView *webView;
 @property(nonatomic, strong) NativeUpdateStore *updateStore;
@@ -352,7 +363,7 @@ static NSURL *RawURL(NSString *commit, NSString *path) {
   [configuration.userContentController addScriptMessageHandler:self name:@"persist"];
   [configuration.userContentController addScriptMessageHandlerWithReply:self contentWorld:WKContentWorld.pageWorld name:@"nativeRuntime"];
   [configuration.userContentController addUserScript:[[WKUserScript alloc] initWithSource:bridge injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES]];
-  self.webView = [[WKWebView alloc] initWithFrame:self.view.bounds configuration:configuration];
+  self.webView = [[JoaninhaWebView alloc] initWithFrame:self.view.bounds configuration:configuration];
   self.webView.navigationDelegate = self;
   self.webView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
   self.webView.opaque = NO;

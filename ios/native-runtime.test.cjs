@@ -19,13 +19,15 @@ function runtime({reject}={}){
   }},
   persist:{postMessage:o=>persisted.push({...o})}
  };
- const doc={documentElement:{getAttribute:()=>null},addEventListener(){}};
+ const styles=[];
+ const doc={documentElement:{getAttribute:()=>null,appendChild:node=>styles.push(node)},
+  createElement:tag=>({tag}),getElementById:id=>styles.find(node=>node.id===id)||null,addEventListener(){}};
  const w={webkit:{messageHandlers:handlers},__joaninhaSaved:{old:'keep'},fetch:async(...args)=>{outbound.push(args);return new Response('network')}};
  const ctx={window:w,navigator:{},document:doc,location:{href:'file:///app/web/index.html'},
    URL,Response,MutationObserver:class{observe(){}},Promise};
  vm.runInNewContext(code,ctx);
  const op=(type,version)=>new Promise(resolve=>w.__joaninhaNativeWorker.controller.postMessage({type,version},[{postMessage:resolve}]));
- return {w,calls,persisted,outbound,op,ctx};
+ return {w,calls,persisted,outbound,op,ctx,styles};
 }
 test('native offline TXT reads preserve accented text and query strings',async()=>{
  const r=runtime();
@@ -74,4 +76,23 @@ test('existing on-demand network integration is bridged only for its exact URL',
  assert.equal(r.calls.at(-1).op,'inject');
  await r.w.fetch('https://example.com/');
  assert.equal(r.outbound.length,1);
+});
+
+test('native-only keyboard layout clears old accessory compensation and preserves a measured 12pt composer gap',()=>{
+ const r=runtime();
+ assert.equal(r.styles.length,1);
+ assert.equal(r.styles[0].tag,'style');
+ assert.equal(r.styles[0].id,'joaninha-native-keyboard-layout');
+ assert.equal(r.styles[0].textContent,'html #app.keyboard-on{--ios-accessory-gap:0px;--composer-vertical-offset:0px;}');
+ const html=fs.readFileSync(__dirname+'/../index.html','utf8');
+ assert.match(html,/--kbd-effective:max\(0px,calc\(var\(--kbd-h\) - var\(--ios-accessory-gap\)\)\)/);
+ assert.match(html,/#app\.keyboard-on #composer\{bottom:calc\(var\(--kbd-effective\) \+ 12px \+ var\(--composer-vertical-offset\)\)\}/);
+ assert.doesNotMatch(html,/joaninha-native-keyboard-layout/);
+});
+test('only the IPA webview overrides the responder accessory accessor',()=>{
+ const native=fs.readFileSync(__dirname+'/main.m','utf8');
+ assert.match(native,/@interface JoaninhaWebView : WKWebView/);
+ assert.match(native,/@implementation JoaninhaWebView\s*- \(UIView \*\)inputAccessoryView\s*\{\s*return nil;\s*\}/);
+ assert.match(native,/self\.webView = \[\[JoaninhaWebView alloc\] initWithFrame:/);
+ assert.doesNotMatch(native,/method_setImplementation|object_setClass|objc_allocateClassPair/);
 });
