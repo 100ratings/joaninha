@@ -6,11 +6,13 @@
   // Only this native build has removed the form accessory bar. Reuse the
   // actual visualViewport keyboard measurement, without the PWA's 34px
   // accessory compensation; the existing composer formula adds 12px.
+  // During keyboard opening, keep the composer above the safe area until
+  // the actual viewport height changes (also covers a hardware keyboard).
   function installNativeKeyboardLayout(){
     if(document.getElementById('joaninha-native-keyboard-layout'))return;
     const style=document.createElement('style');
     style.id='joaninha-native-keyboard-layout';
-    style.textContent='html #app.keyboard-on{--ios-accessory-gap:0px;--composer-vertical-offset:0px;}';
+    style.textContent='html #app.keyboard-on{--ios-accessory-gap:0px;--composer-vertical-offset:max(0px,calc(var(--safe-bottom) - var(--kbd-h) - 12px));}';
     (document.head||document.documentElement).appendChild(style);
   }
   if(document.documentElement)installNativeKeyboardLayout();

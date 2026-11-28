@@ -83,7 +83,7 @@ test('native-only keyboard layout clears old accessory compensation and preserve
  assert.equal(r.styles.length,1);
  assert.equal(r.styles[0].tag,'style');
  assert.equal(r.styles[0].id,'joaninha-native-keyboard-layout');
- assert.equal(r.styles[0].textContent,'html #app.keyboard-on{--ios-accessory-gap:0px;--composer-vertical-offset:0px;}');
+ assert.equal(r.styles[0].textContent,'html #app.keyboard-on{--ios-accessory-gap:0px;--composer-vertical-offset:max(0px,calc(var(--safe-bottom) - var(--kbd-h) - 12px));}');
  const html=fs.readFileSync(__dirname+'/../index.html','utf8');
  assert.match(html,/--kbd-effective:max\(0px,calc\(var\(--kbd-h\) - var\(--ios-accessory-gap\)\)\)/);
  assert.match(html,/#app\.keyboard-on #composer\{bottom:calc\(var\(--kbd-effective\) \+ 12px \+ var\(--composer-vertical-offset\)\)\}/);
@@ -95,4 +95,12 @@ test('only the IPA webview overrides the responder accessory accessor',()=>{
  assert.match(native,/@implementation JoaninhaWebView\s*- \(UIView \*\)inputAccessoryView\s*\{\s*return nil;\s*\}/);
  assert.match(native,/self\.webView = \[\[JoaninhaWebView alloc\] initWithFrame:/);
  assert.doesNotMatch(native,/method_setImplementation|object_setClass|objc_allocateClassPair/);
+});
+
+test('native composer does not move below the safe-area floor before the keyboard is visible',()=>{
+ const bottom=(safe,keyboard)=>keyboard+12+Math.max(0,safe-keyboard-12);
+ assert.equal(bottom(34,0),34);
+ assert.equal(bottom(34,318),330);
+ assert.equal(bottom(12,0),12);
+ assert.equal(bottom(12,180),192);
 });
