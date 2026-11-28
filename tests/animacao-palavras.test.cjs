@@ -129,7 +129,7 @@ test('empty result never leaves an opening timer or busy state behind',()=>{
 test('ordinary generator uses opening-only reveal, while 10k word-list logic stays separate',()=>{
  assert.match(html,/openingReplyList=revealReplyOpening\(\{ordered,forcedPosition:position,scroller,target:list,onFinish:\(\)=>\{/);
  assert.match(html,/function cancelReply\(\)\{\s*replyToken\+\+;\s*disposeReplyOpening\(\);\s*disposeWordList\(\)/);
- assert.match(html,/if\(openingWordList\|\|openingReplyList\)/);
+ assert.doesNotMatch(html,/if\(openingWordList\|\|openingReplyList\)\{jump/);
  assert.match(html,/#app\.scene-list #list \.row\.reply-stream-pending\{visibility:hidden\}/);
  assert.match(html,/#app\.scene-list #list \.row\.reply-stream-row\{\s*animation:motion2Rise \.38s/);
  assert.match(html,/openingWordList=JoaninhaWords\.reveal/);

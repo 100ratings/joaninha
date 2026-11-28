@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ChatGPT">
-<link rel="manifest" href="./manifest.webmanifest?v=167">
-<link rel="apple-touch-icon" href="./icon-192.png?v=167">
+<link rel="manifest" href="./manifest.webmanifest?v=168">
+<link rel="apple-touch-icon" href="./icon-192.png?v=168">
 <title>ChatGPT</title>
 <script>
 /* Restore the chosen appearance before the first paint. */
@@ -182,7 +182,11 @@ border-radius:10px;background:rgba(29,29,32,.84);color:#a9a9af;font-size:10.5px}
  mask-image:linear-gradient(to bottom,rgba(0,0,0,.22) 0px,rgba(0,0,0,.44) 44px,rgba(0,0,0,.76) 92px,#000 152px,#000 calc(100% - 160px),rgba(0,0,0,.97) calc(100% - 118px),rgba(0,0,0,.78) calc(100% - 73px),rgba(0,0,0,.54) calc(100% - 35px),rgba(0,0,0,.32) 100%);
 }
 #app.scene-home #threadScroll{display:none}
-#thread-inner{padding:106px 16px calc(var(--composer-bottom) + 105px);min-height:100%}
+#thread-inner{--thread-top:106px;--thread-bottom:calc(var(--composer-bottom) + 105px);padding:var(--thread-top) 16px var(--thread-bottom);min-height:100%}
+/* Only a subsequent turn reserves its own viewport. History remains contiguous;
+   short answers do not collapse the scroll range while the response appears. */
+#activeTurn{display:contents}
+#activeTurn.followup{display:flow-root;min-height:max(0px,calc(var(--app-h) - var(--thread-top) - var(--thread-bottom) + 1px))}
 #bubble-row,.archived-bubble-row{display:flex;justify-content:flex-end;margin:0 -1px 30px 0}
 .bubble{background:var(--bubble);color:#e5e6ff;display:inline-flex;align-items:flex-start;padding:14px 16px 12px;min-height:51px;border-radius:23px;font-size:var(--question-font,16.5px);line-height:1.35;max-width:83%;white-space:pre-wrap}
 #thinking{margin:0 0 0 0;color:#a3a3a7;font-size:17px;line-height:24px;display:none}
@@ -226,9 +230,7 @@ border-radius:10px;background:rgba(29,29,32,.84);color:#a9a9af;font-size:10.5px}
 #app.scene-thinking #list,#app.scene-thinking #actions{display:none}
 #app.scene-end #actions{display:flex}
 #app.scene-list #actions{display:none}
-#app.scene-thinking #thread-inner{padding-top:106px}
-#app.scene-list #thread-inner,#app.scene-end #thread-inner{padding-top:106px}
-#app.keyboard-on #thread-inner{padding-bottom:calc(var(--kbd-h) + 125px)}
+#app.keyboard-on #thread-inner{--thread-bottom:calc(var(--kbd-h) + 125px)}
 #top-fade{position:absolute;z-index:12;top:0;left:0;right:0;height:132px;pointer-events:none;background:linear-gradient(to bottom,rgba(0,0,0,.18) 0%,rgba(0,0,0,.12) 18%,rgba(0,0,0,.07) 40%,rgba(0,0,0,.025) 64%,transparent 100%);display:none}
 #bottom-fade{position:absolute;z-index:12;left:0;right:0;bottom:0;height:138px;pointer-events:none;background:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.025) 24%,rgba(0,0,0,.07) 45%,rgba(0,0,0,.14) 69%,rgba(0,0,0,.25) 88%,rgba(0,0,0,.35) 100%);display:none}
 #app:not(.scene-home) #top-fade,#app:not(.scene-home) #bottom-fade{display:block}
@@ -436,7 +438,7 @@ html[data-theme="light"] #numberGridOverlay .number-grid-cell{border-color:rgba(
  /* Valor definitivo escolhido no iPhone, exportado pelo diagnóstico v35 */
  --composer-vertical-offset:22px;
 }
-#app.keyboard-on #thread-inner{padding-bottom:calc(var(--kbd-effective) + 125px + var(--composer-vertical-offset))}
+#app.keyboard-on #thread-inner{--thread-bottom:calc(var(--kbd-effective) + 125px + var(--composer-vertical-offset))}
 #app.keyboard-on #bottom-fade{bottom:var(--kbd-effective)}
 #app.keyboard-on #jump{bottom:calc(var(--kbd-effective) + 119px + var(--composer-vertical-offset))}
 #app.keyboard-on #composer{bottom:calc(var(--kbd-effective) + 12px + var(--composer-vertical-offset))}
@@ -743,7 +745,7 @@ html[data-theme="light"] #themePicker .theme-option[aria-checked="true"]::after{
  }
  #thread-inner,#app.scene-thinking #thread-inner,
  #app.scene-list #thread-inner,#app.scene-end #thread-inner{
-  padding-top:calc(var(--safe-top) + 56px);
+  --thread-top:calc(var(--safe-top) + 56px);
  }
  /* The Work picker keeps all ten choices visible on a shorter display. */
  #workForcePicker .work-force-heading{height:25px}
@@ -972,6 +974,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   <div id="threadScroll" role="region" aria-label="Conversa, rolagem independente">
    <div id="thread-inner">
     <div id="turnHistory"></div>
+    <div id="activeTurn">
     <div id="bubble-row"><div class="bubble">Liste 100 animais</div></div>
     <div id="thinking">Pensando</div>
     <p id="answerIntro"></p>
@@ -988,6 +991,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
       <button type="button" role="menuitem" data-answer-option="share">Compartilhar resposta</button>
      </div>
      <span id="answerActionNotice" role="status" aria-live="polite" hidden></span>
+    </div>
     </div>
    </div>
   </div>
@@ -1110,7 +1114,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    </div>
    <div id="peekTabUpdates" role="tabpanel" aria-labelledby="peekTabUpdatesButton">
     <div class="peek-hint">Versão instalada</div>
-    <div id="updateVersionText" class="update-version">V167</div>
+    <div id="updateVersionText" class="update-version">V168</div>
     <div id="updateStatus" class="update-status" role="status" aria-live="polite">Verificando…</div>
     <div class="update-buttons">
      <button id="checkUpdatesBtn" type="button">Verificar</button>
@@ -1133,10 +1137,10 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   </section>
  </main>
 </div>
-<script src="./chat-test-gpt-2-diag.js?v=167"></script>
-<script src="./joaninha-list-manager.js?v=167"></script>
-<script src="./joaninha-work-config.js?v=167"></script>
-<script src="./joaninha-palavras.js?v=167"></script>
+<script src="./chat-test-gpt-2-diag.js?v=168"></script>
+<script src="./joaninha-list-manager.js?v=168"></script>
+<script src="./joaninha-work-config.js?v=168"></script>
+<script src="./joaninha-palavras.js?v=168"></script>
 <script>
 (function(){
  'use strict';
@@ -1257,7 +1261,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
    throw Error('lista offline indisponível');
   const offlineHint=navigator.onLine===false?'&offline=1':'';
-  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=167&ts='+Date.now()+offlineHint,{cache:'no-store'});
+  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=168&ts='+Date.now()+offlineHint,{cache:'no-store'});
   if(!response.ok)throw Error('lista nao disponivel');
   const raw=await response.text();
   return raw.replace(/^\uFEFF/,'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
@@ -1597,7 +1601,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(out.some(item=>item===undefined))throw Error('lista preparada incompleta');
   return {ordered:out,reservedPosition:position};
  }
- const GPT_TEST_VERSION=167;
+ const GPT_TEST_VERSION=168;
  let scene='home', keyboard=false, draft='', drawer=false, generating=false, timer=null, longTimer=null, wasLong=false;
  // The number grid owns its own input state, independent of secret keyboard typing.
  let numberGridVisible=false,gridDigits='',gridGesture=null;
@@ -1730,7 +1734,42 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   return true;
  }
  // Completed turns stay in the same scrollable conversation
- const historyHost=$('turnHistory');
+ const historyHost=$('turnHistory'),activeTurn=$('activeTurn');
+ let turnScrollFrame=null;
+ function cancelFollowupScroll(){
+  if(turnScrollFrame!==null){cancelAnimationFrame(turnScrollFrame);turnScrollFrame=null;}
+ }
+ function followupScrollTarget(){
+  // The wrapper does not animate, unlike the entering question.
+  const padding=parseFloat(getComputedStyle($('thread-inner')).paddingTop)||0;
+  const top=scroller.scrollTop+activeTurn.getBoundingClientRect().top-
+   scroller.getBoundingClientRect().top-padding;
+  return Math.max(0,Math.min(top,scroller.scrollHeight-scroller.clientHeight));
+ }
+ function settleFollowupScroll(){
+  if(turnScrollFrame===null)return;
+  cancelFollowupScroll();
+  scroller.scrollTop=followupScrollTarget();
+ }
+ function focusFollowupTurn(){
+  cancelFollowupScroll();
+  const start=scroller.scrollTop,goal=followupScrollTarget();
+  if(Math.abs(goal-start)<1){
+   scroller.scrollTop=goal;return;
+  }
+  const began=performance.now(),duration=420;
+  function step(now){
+   const t=Math.max(0,Math.min(1,(now-began)/duration));
+   // Ease out smoothly, with a bounded duration even for a very long history.
+   scroller.scrollTop=start+(followupScrollTarget()-start)*(1-Math.pow(1-t,3));
+   if(t<1)turnScrollFrame=requestAnimationFrame(step);
+   else turnScrollFrame=null;
+  }
+  turnScrollFrame=requestAnimationFrame(step);
+ }
+ // Always yield to the reader, including when they interrupt the transition.
+ for(const type of ['touchstart','pointerdown','wheel'])
+  scroller.addEventListener(type,cancelFollowupScroll,{passive:true});
  function archiveCurrentTurn(){
   if(scene!=='end')return;
   const section=document.createElement('section');
@@ -1813,7 +1852,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    wordCorpusPromise=(async()=>{
     if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
      throw Error('Vocabulário offline indisponível');
-    const response=await fetch('./joaninha-palavras-ptbr.txt?v=167');
+    const response=await fetch('./joaninha-palavras-ptbr.txt?v=168');
     if(!response.ok)throw Error('Vocabulário indisponível');
     return JoaninhaWords.cleanWords(await response.text());
    })().catch(error=>{wordCorpusPromise=null;throw error;});
@@ -1839,6 +1878,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   replyToken++;
   disposeReplyOpening();
   disposeWordList();
+  cancelFollowupScroll();
   stopAuto();
  }
  // The ordinary row geometry and text are unchanged. Only newly revealed
@@ -1987,6 +2027,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   disposeReplyOpening();
   disposeWordList();
   archiveCurrentTurn();
+  activeTurn.classList.toggle('followup',historyHost.children.length>0);
   resetAnswerInteractions();
   draft='';caretPos=0;capsLocked=false;shiftNext=true;
   setSecretMode(false);setDoubleForceEnabled(false);refreshLetterLabels();updateComposer();
@@ -2007,6 +2048,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
     app.classList.add('word-list-mode');
     const resolved={file:'palavrasaleatorias',label:'palavras aleatórias',quantity:request.quantity};
     intro.textContent=introForRequest(request,resolved,[]);
+    settleFollowupScroll();
     showScene('list');
     generating=true;updateComposer();
     // Reveal the visible opening at the same rhythm as regular lists,
@@ -2053,6 +2095,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
     secondaryPosition,gridApplied:forcedPosition!==null};
    rememberReservedPosition(resolved.file,initialPosition);
    intro.textContent=introForRequest(request,resolved,ordered);
+   settleFollowupScroll();
    showScene('list');
    generating=true;updateComposer();
    const active=activeGridList?.token===token?activeGridList:null;
@@ -2067,6 +2110,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   }catch(error){
    await thinkingFinished;
    if(token!==replyToken)return;
+   settleFollowupScroll();
    intro.textContent='Desculpe, estou com dificuldade para responder no momento. Tente novamente mais tarde.';
    list.replaceChildren();
    timer=null;showScene('end');generating=false;updateComposer();refreshJump();
@@ -2074,7 +2118,6 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   }
  }
  function refreshJump(){
-  if(openingWordList||openingReplyList){jump.classList.remove('visible');return;}
   if(scene!=='list'&&scene!=='thinking'&&scene!=='end'){jump.classList.remove('visible');return;}
   const delta=scroller.scrollHeight-scroller.scrollTop-scroller.clientHeight;
   jump.classList.toggle('visible',delta>88 && scene!=='thinking');
@@ -2898,6 +2941,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(next==='home'){
    resetAnswerInteractions();
    historyHost.replaceChildren();
+   activeTurn.classList.remove('followup');
    $('answerIntro').textContent='';$('list').replaceChildren();
    draft='';caretPos=0;capsLocked=false;shiftNext=true;setSecretMode(false);setDoubleForceEnabled(false);refreshLetterLabels();
   }
@@ -2905,7 +2949,10 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   requestAnimationFrame(()=>{
    // Bring only the newly sent message into view, never jump at completion
    if(next==='home')scroller.scrollTop=0;
-   else if(next==='thinking')focusActiveTurn();
+   else if(next==='thinking'&&scene==='thinking'){
+    if(activeTurn.classList.contains('followup'))focusFollowupTurn();
+    else focusActiveTurn();
+   }
    refreshJump();
   });
   if(options&&options.closeDrawer)setDrawer(false);
@@ -4660,6 +4707,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   refreshLetterLabels();updateComposer();
   // Restoring conversation history must not dismiss the native keyboard.
   historyHost.replaceChildren();
+  activeTurn.classList.remove('followup');
   for(let t=0;t<saved.turns.length;t++){
    const turn=saved.turns[t];
    let target;
