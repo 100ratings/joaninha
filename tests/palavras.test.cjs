@@ -314,7 +314,11 @@ test('opening reveals line by line but all words are already present, then scrol
   assert.equal(hidden(),30);
   tick(249);assert.equal(visible(),0);
   tick(1);assert.equal(visible(),1);
-  tick(76);assert.equal(visible(),2);
+  assert.equal(target.children[0].children[0].classList.contains('revealing'),true);
+  assert.deepEqual(target.children[0].children[0].children.filter(x=>x.className==='reply-stream-token').map(x=>x.style.animationDelay),['0ms','40ms']);
+  tick(109);assert.equal(visible(),1);
+  tick(1);assert.equal(visible(),2);
+  tick(110);assert.equal(visible(),3);
   scroller.emit('touchstart',{touches:[{clientY:300}]});
   scroller.emit('touchmove',{touches:[{clientY:298}]});
   assert.equal(completes,0);
@@ -322,12 +326,16 @@ test('opening reveals line by line but all words are already present, then scrol
   assert.equal(completes,1);assert.equal(flatten(target),prepared.original);
   assert.deepEqual(gestures[0],{contact:true,gesture:true});
   assert.equal(hidden(),0);assert.equal(target.children[0],openingTexts[0]);
+  assert.ok(target.children[0].children.every(x=>!x.classList?.contains('revealing')));
   assert.equal(target.children[0].children.length,31); // keep touch target until pause
   tick(10000);assert.equal(completes,1);
   opening.dispose();
   opening=show();scroller.emit('wheel',{deltaY:-20});assert.equal(completes,2);assert.deepEqual(gestures[1],{gesture:true});
   opening=show();scroller.scrollTop+=40;scroller.emit('scroll');assert.equal(completes,3);assert.deepEqual(gestures[2],{contact:false,gesture:false,moved:false});
-  opening=show();tick(4000);assert.equal(completes,4);assert.equal(flatten(target),prepared.original);
+  opening=show();tick(250+29*110);assert.equal(visible(),30);assert.equal(completes,3);
+  tick(289);assert.equal(completes,3);
+  tick(1);assert.equal(completes,4);assert.equal(flatten(target),prepared.original);
+  assert.equal(target.children[0].children.length,1); // no effect nodes after natural completion
   opening=show();opening.dispose();tick(10000);assert.equal(completes,4);assert.equal(hidden(),0);
   assert.equal(flatten(target),prepared.original);
   for(const list of scroller.handlers.values())assert.equal(list.length,0);

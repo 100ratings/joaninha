@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ChatGPT">
-<link rel="manifest" href="./manifest.webmanifest?v=162">
-<link rel="apple-touch-icon" href="./icon-192.png?v=162">
+<link rel="manifest" href="./manifest.webmanifest?v=163">
+<link rel="apple-touch-icon" href="./icon-192.png?v=163">
 <title>ChatGPT</title>
 <script>
 /* Restore the chosen appearance before the first paint. */
@@ -196,6 +196,13 @@ border-radius:10px;background:rgba(29,29,32,.84);color:#a9a9af;font-size:10.5px}
 #list .row + .row,.archived-list .row + .row{margin-top:var(--list-item-spacing,0px)}
 #list .number,.archived-list .number{width:calc(42px + var(--answer-number-extra,0px));margin-left:-20px;text-align:right;font-variant-numeric:tabular-nums;font-feature-settings:"tnum";white-space:nowrap}
 #list .word,.archived-list .word{min-width:0}
+/* V163: animate new text only, with no geometry or layout changes. */
+@keyframes reply-stream-in{from{opacity:0}to{opacity:1}}
+#app.scene-list #list .row .reply-stream-token,
+#app.scene-list #list .words-opening-line.revealing .reply-stream-token{
+ animation:reply-stream-in 250ms ease-out both;
+}
+
 /* V142: a long, fixed-height bullet list, independent of normal numbered rows. */
 .words-content,.words-buffer{font-size:var(--answer-font,17.2px);line-height:calc(var(--answer-font,17.2px)*1.24 + var(--list-item-spacing,0px));letter-spacing:-.17px;white-space:pre;overflow:hidden;overflow-anchor:none}
 /* V152: next phase is laid out under the current phase during the pause.
@@ -1029,7 +1036,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    </div>
    <div id="peekTabUpdates" role="tabpanel" aria-labelledby="peekTabUpdatesButton">
     <div class="peek-hint">Versão instalada</div>
-    <div id="updateVersionText" class="update-version">V162</div>
+    <div id="updateVersionText" class="update-version">V163</div>
     <div id="updateStatus" class="update-status" role="status" aria-live="polite">Verificando…</div>
     <div class="update-buttons">
      <button id="checkUpdatesBtn" type="button">Verificar</button>
@@ -1052,10 +1059,10 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   </section>
  </main>
 </div>
-<script src="./chat-test-gpt-2-diag.js?v=162"></script>
-<script src="./joaninha-list-manager.js?v=162"></script>
-<script src="./joaninha-work-config.js?v=162"></script>
-<script src="./joaninha-palavras.js?v=162"></script>
+<script src="./chat-test-gpt-2-diag.js?v=163"></script>
+<script src="./joaninha-list-manager.js?v=163"></script>
+<script src="./joaninha-work-config.js?v=163"></script>
+<script src="./joaninha-palavras.js?v=163"></script>
 <script>
 (function(){
  'use strict';
@@ -1176,7 +1183,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
    throw Error('lista offline indisponível');
   const offlineHint=navigator.onLine===false?'&offline=1':'';
-  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=162&ts='+Date.now()+offlineHint,{cache:'no-store'});
+  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=163&ts='+Date.now()+offlineHint,{cache:'no-store'});
   if(!response.ok)throw Error('lista nao disponivel');
   const raw=await response.text();
   return raw.replace(/^\uFEFF/,'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
@@ -1516,7 +1523,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(out.some(item=>item===undefined))throw Error('lista preparada incompleta');
   return {ordered:out,reservedPosition:position};
  }
- const GPT_TEST_VERSION=162;
+ const GPT_TEST_VERSION=163;
  let scene='home', keyboard=false, draft='', drawer=false, generating=false, timer=null, longTimer=null, wasLong=false;
  // The number grid owns its own input state, independent of secret keyboard typing.
  let numberGridVisible=false,gridDigits='',gridGesture=null;
@@ -1721,7 +1728,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    wordCorpusPromise=(async()=>{
     if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
      throw Error('Vocabulário offline indisponível');
-    const response=await fetch('./joaninha-palavras-ptbr.txt?v=162');
+    const response=await fetch('./joaninha-palavras-ptbr.txt?v=163');
     if(!response.ok)throw Error('Vocabulário indisponível');
     return JoaninhaWords.cleanWords(await response.text());
    })().catch(error=>{wordCorpusPromise=null;throw error;});
@@ -1745,12 +1752,30 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   disposeWordList();
   stopAuto();
  }
- function appendReplyRow(item,index,forcedPosition,target=list){
+ // The ordinary row geometry and text are unchanged. Only freshly
+ // generated tokens fade in; restoring history and grid edits stay immediate.
+ const REPLY_FADE_MS=250,REPLY_TOKEN_GAP_MS=40,REPLY_ROW_GAP_MS=110;
+ function replyRowTiming(item){
+  const count=(String(item).match(/\S+/g)||[]).length;
+  return {next:Math.max(REPLY_ROW_GAP_MS,(count+1)*REPLY_TOKEN_GAP_MS),
+   settled:REPLY_FADE_MS+count*REPLY_TOKEN_GAP_MS};
+ }
+ function appendReplyRow(item,index,forcedPosition,target=list,animate=false){
   const row=document.createElement('div');row.className='row';
   const number=document.createElement('span');number.className='number';
   number.textContent=String(index+1)+'.';
   const word=document.createElement('span');word.className='word';
-  word.textContent=item;
+  if(animate){
+   number.classList.add('reply-stream-token');
+   let token=0;
+   for(const part of String(item).split(/(\s+)/)){
+    if(!part)continue;
+    if(/^\s+$/.test(part)){word.appendChild(document.createTextNode(part));continue;}
+    const span=document.createElement('span');span.className='reply-stream-token';
+    span.style.animationDelay=(++token*REPLY_TOKEN_GAP_MS)+'ms';
+    span.textContent=part;word.appendChild(span);
+   }
+  }else word.textContent=item;
   row.append(number,word);
   if(forcedPosition!==null&&index===forcedPosition-1)
    row.dataset.forceIndex=String(forcedPosition);
@@ -1885,19 +1910,23 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    showScene('list');
    generating=true;updateComposer();
    let count=0;
+   const finish=()=>{
+    if(token!==replyToken)return;
+    timer=null;showScene('end');generating=false;updateComposer();refreshJump();
+    rememberCompletedConversation();
+   };
    const emit=()=>{
     if(token!==replyToken)return;
-    if(count>=ordered.length){
-     timer=null;showScene('end');generating=false;updateComposer();refreshJump();
-     rememberCompletedConversation();
-     return;
-    }
+    if(count>=ordered.length){finish();return;}
     const active=activeGridList?.token===token?activeGridList:null;
-    appendReplyRow(ordered[count],count,
-     active?.gridApplied?active.forcePosition:forcedPosition);
+    const item=ordered[count],timing=replyRowTiming(item);
+    appendReplyRow(item,count,
+     active?.gridApplied?active.forcePosition:forcedPosition,list,true);
     count++;refreshJump();
-    if(count<ordered.length)timer=setTimeout(emit,76+(count%7===0?90:0));
-    else{timer=null;showScene('end');generating=false;updateComposer();refreshJump();rememberCompletedConversation();}
+    // Never catch up by emitting a batch after a delayed callback.
+    // The next row starts after its predecessor's final token has started.
+    timer=setTimeout(count<ordered.length?emit:finish,
+     count<ordered.length?timing.next:timing.settled);
    };
    timer=setTimeout(emit,250);
   }catch(error){

@@ -163,7 +163,16 @@
    const span=document.createElement('span');
    span.className='words-opening-line';
    span.style.visibility='hidden';
-   span.appendChild(document.createTextNode(lines[i]+(i<lines.length-1?'\n':'')));
+   let token=0;
+   for(const part of lines[i].split(/(\s+)/)){
+    if(!part)continue;
+    if(/^\s+$/.test(part)){span.appendChild(document.createTextNode(part));continue;}
+    const piece=document.createElement('span');
+    piece.className='reply-stream-token';
+    piece.style.animationDelay=(token++*40)+'ms';
+    piece.appendChild(document.createTextNode(part));span.appendChild(piece);
+   }
+   if(i<lines.length-1)span.appendChild(document.createTextNode('\n'));
    text.appendChild(span);opening.push(span);
   }
   if(count<lines.length)text.appendChild(document.createTextNode(lines.slice(count).join('\n')));
@@ -176,16 +185,24 @@
    if(target.contains(text)){
     // A touch can be targeting an opening span. Keep those DOM nodes
     // alive until the gesture ends, so its touchend/touchcancel can bubble.
-    if(notify&&gesture.gesture)opening.forEach(span=>{span.style.visibility='visible';});
+    if(notify&&gesture.gesture)opening.forEach(span=>{
+     span.style.visibility='visible';span.classList.remove('revealing');
+    });
     else text.replaceChildren(document.createTextNode(prepared.original));
     if(notify)onFinish(gesture,text);
    }
   }
   function emit(){
    if(done||!target.contains(text)){close(false);return;}
-   opening[index++].style.visibility='visible';
-   if(index===count){close(true,{contact:touch!==null,gesture:touch!==null});return;}
-   timer=setTimeout(emit,76+(index%7===0?90:0));
+   const line=opening[index++];
+   line.style.visibility='visible';line.classList.add('revealing');
+   // One bullet + one word; the word begins 40ms after the bullet.
+   // Complete the final fade before replacing the temporary opening spans.
+   if(index===count){
+    timer=setTimeout(()=>close(true,{contact:touch!==null,gesture:touch!==null}),290);
+    return;
+   }
+   timer=setTimeout(emit,110);
   }
   function onScroll(){
    const top=scroller.scrollTop;
