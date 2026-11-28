@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ChatGPT">
-<link rel="manifest" href="./manifest.webmanifest?v=171">
-<link rel="apple-touch-icon" href="./icon-192.png?v=171">
+<link rel="manifest" href="./manifest.webmanifest?v=172">
+<link rel="apple-touch-icon" href="./icon-192.png?v=172">
 <title>ChatGPT</title>
 <script>
 /* Restore the chosen appearance before the first paint. */
@@ -182,7 +182,7 @@ border-radius:10px;background:rgba(29,29,32,.84);color:#a9a9af;font-size:10.5px}
  mask-image:linear-gradient(to bottom,rgba(0,0,0,.22) 0px,rgba(0,0,0,.44) 44px,rgba(0,0,0,.76) 92px,#000 152px,#000 calc(100% - 160px),rgba(0,0,0,.97) calc(100% - 118px),rgba(0,0,0,.78) calc(100% - 73px),rgba(0,0,0,.54) calc(100% - 35px),rgba(0,0,0,.32) 100%);
 }
 #app.scene-home #threadScroll{display:none}
-#thread-inner{--thread-top:106px;--thread-bottom:calc(var(--composer-bottom) + 105px);padding:var(--thread-top) 16px var(--thread-bottom);min-height:100%}
+#thread-inner{--thread-top:106px;--thread-bottom:calc(var(--composer-bottom) + 105px + var(--closed-draft-extra,0px));padding:var(--thread-top) 16px var(--thread-bottom);min-height:100%}
 /* Only a subsequent turn reserves its own viewport. History remains contiguous;
    short answers do not collapse the scroll range while the response appears. */
 #activeTurn{display:contents}
@@ -230,12 +230,12 @@ border-radius:10px;background:rgba(29,29,32,.84);color:#a9a9af;font-size:10.5px}
 #app.scene-thinking #list,#app.scene-thinking #actions{display:none}
 #app.scene-end #actions{display:flex}
 #app.scene-list #actions{display:none}
-#app.keyboard-on #thread-inner{--thread-bottom:calc(var(--kbd-h) + 125px)}
+#app.keyboard-on #thread-inner{--thread-bottom:calc(var(--kbd-h) + 125px + var(--input-extra,0px))}
 #top-fade{position:absolute;z-index:12;top:0;left:0;right:0;height:132px;pointer-events:none;background:linear-gradient(to bottom,rgba(0,0,0,.18) 0%,rgba(0,0,0,.12) 18%,rgba(0,0,0,.07) 40%,rgba(0,0,0,.025) 64%,transparent 100%);display:none}
 #bottom-fade{position:absolute;z-index:12;left:0;right:0;bottom:0;height:138px;pointer-events:none;background:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.025) 24%,rgba(0,0,0,.07) 45%,rgba(0,0,0,.14) 69%,rgba(0,0,0,.25) 88%,rgba(0,0,0,.35) 100%);display:none}
 #app:not(.scene-home) #top-fade,#app:not(.scene-home) #bottom-fade{display:block}
 #app.keyboard-on #bottom-fade{bottom:var(--kbd-h);height:96px}
-#jump{position:absolute;z-index:22;bottom:calc(var(--composer-bottom) + 64px);left:50%;transform:translateX(-50%);width:33px;height:33px;border-radius:50%;display:none;align-items:center;justify-content:center;padding:0;color:#fff}
+#jump{position:absolute;z-index:22;bottom:calc(var(--composer-bottom) + 64px + var(--closed-draft-extra,0px));left:50%;transform:translateX(-50%);width:33px;height:33px;border-radius:50%;display:none;align-items:center;justify-content:center;padding:0;color:#fff}
 #jump svg{width:20px;height:20px}
 #jump.visible{display:flex}
 #app.keyboard-on #jump{bottom:calc(var(--kbd-h) + 119px)}
@@ -305,20 +305,20 @@ html[data-theme="light"] #numberGridOverlay .number-grid-cell{border-color:rgba(
 #app.scene-thinking #voicePath,#app.scene-list #voicePath{display:none}
 #composer.has-draft #sendPath{display:block}
 #composer.has-draft #voicePath{display:none}
-#app.keyboard-on #composer{left:12px;right:12px;bottom:calc(var(--kbd-h) + 12px);height:91px;border-radius:24px;display:grid;grid-template-columns:auto 1fr auto auto auto;grid-template-rows:42px 38px;gap:0 8px;padding:7px 8px 5px 11px}
-#app.keyboard-on #text-field{grid-column:1/6;grid-row:1;align-items:center;padding-left:3px;font-size:16.7px}
+#app.keyboard-on #composer,#composer.expanded-draft{left:12px;right:12px;height:91px;border-radius:24px;display:grid;grid-template-columns:auto 1fr auto auto auto;grid-template-rows:42px 38px;gap:0 8px;padding:7px 8px 5px 11px}
+#app.keyboard-on #text-field,#composer.expanded-draft #text-field{grid-column:1/6;grid-row:1;align-items:center;padding-left:3px;font-size:16.7px}
 /* Cursor now follows typed text */
 @keyframes cursorBlinkV4{0%,49.9%{opacity:1}50%,100%{opacity:0}}
 @-webkit-keyframes cursorBlinkV4{0%,49.9%{opacity:1}50%,100%{opacity:0}}
-#app.keyboard-on #add{grid-column:1;grid-row:2;justify-self:start;width:33px}
+#app.keyboard-on #add,#composer.expanded-draft #add{grid-column:1;grid-row:2;justify-self:start;width:33px}
 #app.keyboard-on #typingMeter{display:block;grid-column:3;grid-row:2}
 /* 32px touch target, preserving the original 24px meter artwork. */
 #typingMeter{display:none;width:32px;height:32px;border-radius:50%;position:relative;align-self:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #typingMeter .meter-visual{position:absolute;inset:4px;border-radius:50%;border:2px solid #68707c;border-left-color:#3369f4;border-bottom-color:#3369f4;pointer-events:none}
 #typingMeter .meter-visual:after{content:"";position:absolute;inset:7px;background:#fff;border-radius:50%}
 #app.double-force-on #typingMeter .meter-visual:before{content:"";position:absolute;z-index:1;left:50%;top:50%;width:3px;height:3px;transform:translate(-50%,-50%);border-radius:50%;background:#000;pointer-events:none}
-#app.keyboard-on #mic{grid-column:4;grid-row:2;width:30px}
-#app.keyboard-on #sendVoice{grid-column:5;grid-row:2;align-self:center}
+#app.keyboard-on #mic,#composer.expanded-draft #mic{grid-column:4;grid-row:2;width:30px}
+#app.keyboard-on #sendVoice,#composer.expanded-draft #sendVoice{grid-column:5;grid-row:2;align-self:center}
 #keyboard{position:absolute;z-index:22;left:0;right:0;bottom:0;height:var(--kbd-h);background:#1b1b1e;border-top:1px solid #343437;border-radius:30px 30px 0 0;display:none;padding:20px 6px 0;box-shadow:0 -2px 0 rgba(255,255,255,.045)}
 #app.keyboard-on #keyboard{display:block}
 .kb-row{display:flex;justify-content:center;gap:5px;height:43px;margin:0 0 9px}
@@ -340,9 +340,29 @@ html[data-theme="light"] #numberGridOverlay .number-grid-cell{border-color:rgba(
 #text-field .input-line .blue-caret{display:none;vertical-align:-4px;margin:0 1px}
 #app.keyboard-on #text-field .input-line .blue-caret{display:inline-block}
 #text-field .input-placeholder{color:#8b8b90;white-space:nowrap}
-#app.keyboard-on #composer{height:calc(91px + var(--input-extra,0px));grid-template-rows:calc(42px + var(--input-extra,0px)) 38px}
-#app.keyboard-on #text-field{min-height:38px;max-height:calc(42px + var(--input-extra,0px));overflow-y:auto;scrollbar-width:none}
-#app.keyboard-on #text-field::-webkit-scrollbar{display:none}
+#app.keyboard-on #composer,#composer.expanded-draft{height:calc(91px + var(--input-extra,0px));grid-template-rows:calc(42px + var(--input-extra,0px)) 38px}
+/* The visible text scrolls inside its own row, never the composer or the native input. */
+#composer.expanded-draft{transition:bottom .2s ease,left .2s ease,right .2s ease}
+#text-field .input-line{width:100%;min-width:0;overflow:hidden;max-height:26px}
+#app.keyboard-on #text-field,#composer.expanded-draft #text-field{
+ min-height:38px;max-height:calc(42px + var(--input-extra,0px));overflow:hidden
+}
+#app.keyboard-on #text-field .input-line,#composer.expanded-draft #text-field .input-line{
+ max-height:calc(26px + var(--input-extra,0px));overflow-y:auto;scrollbar-width:none;
+ overscroll-behavior:contain
+}
+#text-field .input-line::-webkit-scrollbar{display:none}
+#app:not(.keyboard-on) #composer.expanded-draft #text-field .blue-caret{
+ display:inline-block;visibility:hidden
+}
+/* Measure the compact text area independently of in-flight keyboard transitions.
+   140px = border, horizontal padding, 3 buttons, and 3 flex gaps. */
+#compactDraftMeasure{position:absolute;top:0;left:0;width:calc(100% - 64px - 140px);
+ height:1px;visibility:hidden;pointer-events:none;overflow:hidden;white-space:pre;font-size:16.7px}
+@media(max-width:370px){#compactDraftMeasure{width:calc(100% - 40px - 140px)}}
+@media(orientation:landscape) and (max-height:650px){
+ #compactDraftMeasure{width:calc(min(704px,100% - max(24px,env(safe-area-inset-left,0px)) - max(24px,env(safe-area-inset-right,0px))) - 140px)}
+}
 #keyboard.kb-trackpad .kb-letter{color:transparent}
 #accentChoices{position:absolute;z-index:39;display:none;max-width:calc(100% - 12px);
  background:#e4e4e7;border-radius:14px;box-shadow:0 5px 26px #0009;padding:5px;gap:3px;
@@ -438,9 +458,9 @@ html[data-theme="light"] #numberGridOverlay .number-grid-cell{border-color:rgba(
  /* Valor definitivo escolhido no iPhone, exportado pelo diagnóstico v35 */
  --composer-vertical-offset:22px;
 }
-#app.keyboard-on #thread-inner{--thread-bottom:calc(var(--kbd-effective) + 125px + var(--composer-vertical-offset))}
+#app.keyboard-on #thread-inner{--thread-bottom:calc(var(--kbd-effective) + 125px + var(--composer-vertical-offset) + var(--input-extra,0px))}
 #app.keyboard-on #bottom-fade{bottom:var(--kbd-effective)}
-#app.keyboard-on #jump{bottom:calc(var(--kbd-effective) + 119px + var(--composer-vertical-offset))}
+#app.keyboard-on #jump{bottom:calc(var(--kbd-effective) + 119px + var(--composer-vertical-offset) + var(--input-extra,0px))}
 #app.keyboard-on #composer{bottom:calc(var(--kbd-effective) + 12px + var(--composer-vertical-offset))}
 /* The real native textarea must receive touches rather than the fake field.
    This prevents a tap in the composer from blurring its focused input. */
@@ -717,7 +737,7 @@ html[data-theme="light"] #themePicker .theme-option[aria-checked="true"]::after{
   left:max(16px,env(safe-area-inset-left,0px));
   right:max(16px,env(safe-area-inset-right,0px));
  }
- #composer,#app.keyboard-on #composer{
+ #composer,#app.keyboard-on #composer,#composer.expanded-draft{
   left:50%;right:auto;
   width:min(704px,calc(100% - max(24px,env(safe-area-inset-left,0px)) - max(24px,env(safe-area-inset-right,0px))));
   transform:translateX(-50%);
@@ -1122,7 +1142,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    </div>
    <div id="peekTabUpdates" role="tabpanel" aria-labelledby="peekTabUpdatesButton">
     <div class="peek-hint">Versão instalada</div>
-    <div id="updateVersionText" class="update-version">V171</div>
+    <div id="updateVersionText" class="update-version">V172</div>
     <div id="updateStatus" class="update-status" role="status" aria-live="polite">Verificando…</div>
     <div class="update-buttons">
      <button id="checkUpdatesBtn" type="button">Verificar</button>
@@ -1164,10 +1184,10 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   </section>
  </main>
 </div>
-<script src="./chat-test-gpt-2-diag.js?v=171"></script>
-<script src="./joaninha-list-manager.js?v=171"></script>
-<script src="./joaninha-work-config.js?v=171"></script>
-<script src="./joaninha-palavras.js?v=171"></script>
+<script src="./chat-test-gpt-2-diag.js?v=172"></script>
+<script src="./joaninha-list-manager.js?v=172"></script>
+<script src="./joaninha-work-config.js?v=172"></script>
+<script src="./joaninha-palavras.js?v=172"></script>
 <script>
 (function(){
  'use strict';
@@ -1460,7 +1480,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
    throw Error('lista offline indisponível');
   const offlineHint=navigator.onLine===false?'&offline=1':'';
-  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=171&ts='+Date.now()+offlineHint,{cache:'no-store'});
+  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=172&ts='+Date.now()+offlineHint,{cache:'no-store'});
   if(!response.ok)throw Error('lista nao disponivel');
   const raw=await response.text();
   return raw.replace(/^\uFEFF/,'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
@@ -1800,7 +1820,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(out.some(item=>item===undefined))throw Error('lista preparada incompleta');
   return {ordered:out,reservedPosition:position};
  }
- const GPT_TEST_VERSION=171;
+ const GPT_TEST_VERSION=172;
  let scene='home', keyboard=false, draft='', drawer=false, generating=false, timer=null, longTimer=null, wasLong=false;
  // The number grid owns its own input state, independent of secret keyboard typing.
  let numberGridVisible=false,gridDigits='',gridGesture=null;
@@ -2050,7 +2070,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    wordCorpusPromise=(async()=>{
     if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
      throw Error('Vocabulário offline indisponível');
-    const response=await fetch('./joaninha-palavras-ptbr.txt?v=171');
+    const response=await fetch('./joaninha-palavras-ptbr.txt?v=172');
     if(!response.ok)throw Error('Vocabulário indisponível');
     return JoaninhaWords.cleanWords(await response.text());
    })().catch(error=>{wordCorpusPromise=null;throw error;});
@@ -2370,6 +2390,40 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  nativeInput.setAttribute('enterkeyhint','enter');
  nativeInput.spellcheck=true;
  field.replaceChildren(inputLine,nativeInput);
+ const compactDraftMeasure=document.createElement('span');
+ compactDraftMeasure.id='compactDraftMeasure';
+ compactDraftMeasure.setAttribute('aria-hidden','true');
+ page.append(compactDraftMeasure);
+ function draftLineCount(scrollHeight,lineHeight){
+  return Math.min(4,Math.max(1,Math.round(scrollHeight/lineHeight)));
+ }
+ function resizeComposer(){
+  compactDraftMeasure.textContent=draft;
+  const expanded=!!draft&&(draft.includes('\n')||
+   compactDraftMeasure.scrollWidth>compactDraftMeasure.clientWidth);
+  composer.classList.toggle('expanded-draft',expanded);
+  const lineHeight=parseFloat(getComputedStyle(inputLine).lineHeight)||23;
+  const lines=draft?draftLineCount(inputLine.scrollHeight,lineHeight):1;
+  const extra=(lines-1)*lineHeight;
+  app.style.setProperty('--input-extra',extra+'px');
+  app.style.setProperty('--closed-draft-extra',!keyboard&&expanded?(42+extra)+'px':'0px');
+  if(!draft||(!keyboard&&!expanded)){inputLine.scrollTop=0;return;}
+  // Use the rendered caret rather than the native textarea's differently sized
+  // invisible text. Scroll only this line viewport, not the page or thread.
+  const visible=inputLine.getBoundingClientRect(),caret=cursor.getBoundingClientRect();
+  if(caret.top<visible.top)inputLine.scrollTop+=caret.top-visible.top;
+  else if(caret.bottom>visible.bottom)inputLine.scrollTop+=caret.bottom-visible.bottom;
+ }
+ // Re-measure on orientation and animated width changes, never on height alone.
+ if(typeof ResizeObserver==='function'){
+  let measuredWidth=-1;
+  const draftResizeObserver=new ResizeObserver(()=>{
+   const width=field.clientWidth;
+   if(width!==measuredWidth){measuredWidth=width;resizeComposer();}
+  });
+  draftResizeObserver.observe(field);
+ }
+ window.addEventListener('resize',resizeComposer,{passive:true});
  function syncNativeInput(){
   if(nativeInput.value!==draft)nativeInput.value=draft;
   if(document.activeElement===nativeInput&&
@@ -2388,8 +2442,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   placeholder.textContent=temporaryChat?(secretMode||numberGridVisible?'Chat temporário.':'Chat temporário'):(numberGridVisible?'Perguntar ao ChatGPT .':secretMode?'Perguntar ao ChatGPT.':'Perguntar ao ChatGPT');
   placeholder.hidden=!!draft;
   syncNativeInput();
-  const newLines=Math.min(4,Math.max(1,draft.split('\n').length));
-  composer.style.setProperty('--input-extra',String((newLines-1)*22)+'px');
+  resizeComposer();
   sendVoice.setAttribute('aria-label',ongoing?'Parar resposta':hasDraft?'Enviar mensagem':'Conversar por voz');
  }
  // Secret input never exposes the original keystrokes in the visible message
