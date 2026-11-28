@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ChatGPT">
-<link rel="manifest" href="./manifest.webmanifest?v=163">
-<link rel="apple-touch-icon" href="./icon-192.png?v=163">
+<link rel="manifest" href="./manifest.webmanifest?v=164">
+<link rel="apple-touch-icon" href="./icon-192.png?v=164">
 <title>ChatGPT</title>
 <script>
 /* Restore the chosen appearance before the first paint. */
@@ -818,6 +818,58 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  #app.activation-editor-on.keyboard-on .activation-controls output{font-size:11px}
 }
 </style>
+<!-- V164: native startup only. Wait for WebKit's real safe areas before the
+     first visible layout; normal keyboard and interface animations stay intact. -->
+<style id="native-layout-startup-style">
+@media (orientation: portrait) {
+ html.native-layout-pending #app { opacity:0!important;pointer-events:none!important; }
+ html.native-layout-pending #composer { transition:none!important; }
+}
+</style>
+<script id="native-layout-startup">
+(function(){
+ if(!window.__joaninhaNativeWorker)return;
+ const root=document.documentElement;
+ const pending='native-layout-pending';
+ root.classList.add(pending);
+ document.addEventListener('DOMContentLoaded',function(){
+  const portrait=window.matchMedia('(orientation: portrait)');
+  if(!portrait.matches){root.classList.remove(pending);return;}
+  const header=document.getElementById('header'),composer=document.getElementById('composer');
+  if(!header||!composer){root.classList.remove(pending);return;}
+  const probe=document.createElement('div');
+  probe.setAttribute('aria-hidden','true');
+  probe.style.cssText='position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)';
+  document.body.appendChild(probe);
+  let previous=null,frame=0,done=false;
+  function reveal(){
+   if(done)return;
+   done=true;
+   cancelAnimationFrame(frame);
+   clearTimeout(deadline);
+   probe.remove();
+   root.classList.remove(pending);
+  }
+  // A device that legitimately reports zero insets must never stay hidden.
+  const deadline=setTimeout(reveal,350);
+  function settle(){
+   if(done)return;
+   if(!portrait.matches){reveal();return;}
+   const style=getComputedStyle(probe);
+   const top=parseFloat(style.paddingTop)||0,bottom=parseFloat(style.paddingBottom)||0;
+   const current=[top,bottom,header.getBoundingClientRect().top,composer.getBoundingClientRect().bottom];
+   const valid=top>0&&bottom>0&&current.every(Number.isFinite);
+   if(valid&&previous&&current.every((value,i)=>Math.abs(value-previous[i])<0.5)){
+    reveal();
+    return;
+   }
+   previous=valid?current:null;
+   frame=requestAnimationFrame(settle);
+  }
+  frame=requestAnimationFrame(settle);
+ },{once:true});
+})();
+</script>
 </head>
 <body>
 <div id="app" class="scene-home">
@@ -1036,7 +1088,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    </div>
    <div id="peekTabUpdates" role="tabpanel" aria-labelledby="peekTabUpdatesButton">
     <div class="peek-hint">Versão instalada</div>
-    <div id="updateVersionText" class="update-version">V163</div>
+    <div id="updateVersionText" class="update-version">V164</div>
     <div id="updateStatus" class="update-status" role="status" aria-live="polite">Verificando…</div>
     <div class="update-buttons">
      <button id="checkUpdatesBtn" type="button">Verificar</button>
@@ -1059,10 +1111,10 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   </section>
  </main>
 </div>
-<script src="./chat-test-gpt-2-diag.js?v=163"></script>
-<script src="./joaninha-list-manager.js?v=163"></script>
-<script src="./joaninha-work-config.js?v=163"></script>
-<script src="./joaninha-palavras.js?v=163"></script>
+<script src="./chat-test-gpt-2-diag.js?v=164"></script>
+<script src="./joaninha-list-manager.js?v=164"></script>
+<script src="./joaninha-work-config.js?v=164"></script>
+<script src="./joaninha-palavras.js?v=164"></script>
 <script>
 (function(){
  'use strict';
@@ -1183,7 +1235,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
    throw Error('lista offline indisponível');
   const offlineHint=navigator.onLine===false?'&offline=1':'';
-  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=163&ts='+Date.now()+offlineHint,{cache:'no-store'});
+  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=164&ts='+Date.now()+offlineHint,{cache:'no-store'});
   if(!response.ok)throw Error('lista nao disponivel');
   const raw=await response.text();
   return raw.replace(/^\uFEFF/,'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
@@ -1523,7 +1575,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(out.some(item=>item===undefined))throw Error('lista preparada incompleta');
   return {ordered:out,reservedPosition:position};
  }
- const GPT_TEST_VERSION=163;
+ const GPT_TEST_VERSION=164;
  let scene='home', keyboard=false, draft='', drawer=false, generating=false, timer=null, longTimer=null, wasLong=false;
  // The number grid owns its own input state, independent of secret keyboard typing.
  let numberGridVisible=false,gridDigits='',gridGesture=null;
@@ -1728,7 +1780,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    wordCorpusPromise=(async()=>{
     if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
      throw Error('Vocabulário offline indisponível');
-    const response=await fetch('./joaninha-palavras-ptbr.txt?v=163');
+    const response=await fetch('./joaninha-palavras-ptbr.txt?v=164');
     if(!response.ok)throw Error('Vocabulário indisponível');
     return JoaninhaWords.cleanWords(await response.text());
    })().catch(error=>{wordCorpusPromise=null;throw error;});
