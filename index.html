@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ChatGPT">
-<link rel="manifest" href="./manifest.webmanifest?v=164">
-<link rel="apple-touch-icon" href="./icon-192.png?v=164">
+<link rel="manifest" href="./manifest.webmanifest?v=165">
+<link rel="apple-touch-icon" href="./icon-192.png?v=165">
 <title>ChatGPT</title>
 <script>
 /* Restore the chosen appearance before the first paint. */
@@ -495,7 +495,10 @@ html[data-theme="light"] #numberGridOverlay .number-grid-cell{border-color:rgba(
 #app.scene-home.temporary-chat #home-tabs{
  display:flex;opacity:0;visibility:hidden;pointer-events:none
 }
-#top-home-right .temp-bubble,#top-home-right .temp-check{
+/* V165: render the initial temporary-chat SVG at full opacity, without
+   WebKit's animation-compositing snap. Fade only after the mode changes. */
+#app.temp-chat-motion-ready #top-home-right .temp-bubble,
+#app.temp-chat-motion-ready #top-home-right .temp-check{
  animation:motion2Fade .34s ease both
 }
 #sendVoice{transition:background-color .3s ease}
@@ -1088,7 +1091,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    </div>
    <div id="peekTabUpdates" role="tabpanel" aria-labelledby="peekTabUpdatesButton">
     <div class="peek-hint">Versão instalada</div>
-    <div id="updateVersionText" class="update-version">V164</div>
+    <div id="updateVersionText" class="update-version">V165</div>
     <div id="updateStatus" class="update-status" role="status" aria-live="polite">Verificando…</div>
     <div class="update-buttons">
      <button id="checkUpdatesBtn" type="button">Verificar</button>
@@ -1111,10 +1114,10 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   </section>
  </main>
 </div>
-<script src="./chat-test-gpt-2-diag.js?v=164"></script>
-<script src="./joaninha-list-manager.js?v=164"></script>
-<script src="./joaninha-work-config.js?v=164"></script>
-<script src="./joaninha-palavras.js?v=164"></script>
+<script src="./chat-test-gpt-2-diag.js?v=165"></script>
+<script src="./joaninha-list-manager.js?v=165"></script>
+<script src="./joaninha-work-config.js?v=165"></script>
+<script src="./joaninha-palavras.js?v=165"></script>
 <script>
 (function(){
  'use strict';
@@ -1235,7 +1238,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
    throw Error('lista offline indisponível');
   const offlineHint=navigator.onLine===false?'&offline=1':'';
-  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=164&ts='+Date.now()+offlineHint,{cache:'no-store'});
+  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=165&ts='+Date.now()+offlineHint,{cache:'no-store'});
   if(!response.ok)throw Error('lista nao disponivel');
   const raw=await response.text();
   return raw.replace(/^\uFEFF/,'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
@@ -1575,7 +1578,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(out.some(item=>item===undefined))throw Error('lista preparada incompleta');
   return {ordered:out,reservedPosition:position};
  }
- const GPT_TEST_VERSION=164;
+ const GPT_TEST_VERSION=165;
  let scene='home', keyboard=false, draft='', drawer=false, generating=false, timer=null, longTimer=null, wasLong=false;
  // The number grid owns its own input state, independent of secret keyboard typing.
  let numberGridVisible=false,gridDigits='',gridGesture=null;
@@ -1780,7 +1783,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    wordCorpusPromise=(async()=>{
     if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
      throw Error('Vocabulário offline indisponível');
-    const response=await fetch('./joaninha-palavras-ptbr.txt?v=164');
+    const response=await fetch('./joaninha-palavras-ptbr.txt?v=165');
     if(!response.ok)throw Error('Vocabulário indisponível');
     return JoaninhaWords.cleanWords(await response.text());
    })().catch(error=>{wordCorpusPromise=null;throw error;});
@@ -2794,6 +2797,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   const next=Boolean(active);
   if(temporaryChat===next)return;
   temporaryChat=next;
+  app.classList.add('temp-chat-motion-ready');
   app.classList.toggle('temporary-chat',temporaryChat);
   $('top-home-right').setAttribute('aria-label',temporaryChat?'Desativar chat temporário':'Ativar chat temporário');
   $('top-home-right').setAttribute('aria-pressed',String(temporaryChat));

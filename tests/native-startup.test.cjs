@@ -52,3 +52,31 @@ test('PWA layout is not gated, landscape and missing elements release immediatel
   const r=mock(opts);r.start();assert(!r.pending());assert.equal(r.frames.size,0);
  }
 });
+test('temporary chat SVG does not fade on initial render, but still fades on mode changes',()=>{
+ const rules=[...html.matchAll(/([^{}]+)\{\s*animation:motion2Fade\s+\.34s\s+ease\s+both\s*\}/g)];
+ assert.equal(rules.length,1);
+ const selectors=rules[0][1].replace(/\/\*[\s\S]*?\*\//g,'').split(',').map(x=>x.trim());
+ assert.deepEqual(selectors,[
+  '#app.temp-chat-motion-ready #top-home-right .temp-bubble',
+  '#app.temp-chat-motion-ready #top-home-right .temp-check'
+ ]);
+ assert.match(html,/<div id="app" class="scene-home">/);
+ const fn=html.match(/ function setTemporaryChat\(active\)\{[\s\S]*?\n \}/)[0];
+ const classes=new Set(['scene-home']);
+ const context={
+  temporaryChat:false,app:{classList:{add:x=>classes.add(x),toggle:(x,on)=>on?classes.add(x):classes.delete(x)}},
+  $:()=>({setAttribute(){}}),setSecretMode(){},setDoubleForceEnabled(){},draft:'',caretPos:0,
+  updateComposer(){},diag:{event(){}}
+ };
+ vm.createContext(context);
+ vm.runInContext(fn,context);
+ assert(!classes.has('temp-chat-motion-ready'));
+ vm.runInContext('setTemporaryChat(false)',context);
+ assert(!classes.has('temp-chat-motion-ready'));
+ vm.runInContext('setTemporaryChat(true)',context);
+ assert(classes.has('temp-chat-motion-ready'));
+ assert(classes.has('temporary-chat'));
+ vm.runInContext('setTemporaryChat(false)',context);
+ assert(classes.has('temp-chat-motion-ready'));
+ assert(!classes.has('temporary-chat'));
+});
