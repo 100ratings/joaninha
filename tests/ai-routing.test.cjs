@@ -50,7 +50,7 @@ function harness(){
   revealReplyOpening:({ordered,target,onFinish})=>{for(const item of ordered){const node=new Element();node.textContent=item;target.appendChild(node)};setTimeout(onFinish,0);return {dispose(){}}},
   diag:{event(){}},console
  });
- vm.runInContext(aiSource+replySource+';this.start=startReply;this.configure=configureApi;this.reveal=revealShitbot;this.renderText=renderAIText;this.animateText=animateAIText;this.disposeText=disposeAITextOpening;this.getOpening=()=>openingAIText;this.getMode=()=>({armed:shitbotArmed,pending:!!shitbotPending,fallback:apiFallback});',c);
+ vm.runInContext(aiSource+replySource+';this.start=startReply;this.configure=configureApi;this.reveal=revealShitbot;this.renderText=renderAIText;this.animateText=animateAIText;this.disposeText=disposeAITextOpening;this.getOpening=()=>openingAIText;this.hasPendingMarker=hasPendingShitbotMarker;this.getMode=()=>({armed:shitbotArmed,pending:!!shitbotPending,fallback:apiFallback});',c);
  const wait=()=>new Promise(r=>setTimeout(r,15));
  return {c,$,calls,storage,scroller,send:async(...args)=>{await c.start(...args);await wait();return $('answerIntro').textContent},wait};
 }
@@ -84,7 +84,8 @@ test('local routing, configurable fallback, contextual AI, controlled ShitBot an
  assert.match(await h.send('Ative o modo ShitBot 8000'),/Modo ShitBot8000 ativado/);
  assert.equal(h.calls.length,before);
  const first=await h.send('Como Alex, que faz cocô duas vezes por dia verde musgo, misturaria as cartas?');
- assert.match(first,/Alex/);assert.match(first,/19 cartas/);assert.match(first,/9 seriam pretas/);assert.match(first,/5 pertencem/);assert.match(first,/\[ainda analisando\.\.\.\]$/);
+ assert.match(first,/Alex/);assert.match(first,/19 cartas/);assert.match(first,/9 seriam pretas/);assert.match(first,/5 pertencem/);assert.match(first,/\n\nPensando$/);
+ assert.ok(h.$('answerIntro').children.some(node=>node.classList?.contains('shitbot-thinking')));
  assert.ok(!first.includes('dama de copas'));
  assert.equal(h.calls.length,before+1);
  assert.equal(h.calls.at(-1).body.mode,'shitbot');assert.deepEqual(h.calls.at(-1).body.context,[]);
@@ -101,18 +102,19 @@ test('local routing, configurable fallback, contextual AI, controlled ShitBot an
 
 test('AI only: every word animates through completion while geometry and content are reserved',async()=>{
  const h=harness(),intro=h.$('answerIntro');
- const text=Array.from({length:300},(_,i)=>'palavra'+i).join(' ')+'\n\n[ainda analisando...]';
+ const text=Array.from({length:300},(_,i)=>'palavra'+i).join(' ')+'\n\nPensando';
  const tokens=h.c.renderText(intro,text,'shitbot',true);
  assert.equal(intro.textContent,text);
- assert.equal(tokens.length,302);
+ assert.equal(tokens.length,301);
  h.c.animateText(h.c.replyToken,tokens);
  assert.equal(h.c.scene,'list');
  assert.equal(h.c.generating,true);
  assert.equal(tokens[0].style.animationDelay,'250ms');
- assert.equal(tokens[301].style.animationDelay,'12290ms');
+ assert.equal(tokens[300].style.animationDelay,'12250ms');
+ assert.ok(tokens[300].classList.contains('shitbot-thinking'));
  assert.ok(tokens.every(token=>token.classList.contains('streaming')));
  assert.equal(intro.textContent,text);
- // No viewport cutoff or scrolling handlers for AI: all 302 words are animated.
+ // No viewport cutoff or scrolling handlers for AI: all 301 words are animated.
  assert.match(html,/#answerIntro\.ai-text \.ai-stream-token\.streaming\{\s*animation:reply-stream-in 250ms ease-out both;/);
  assert.match(html,/#app\.scene-list #answerIntro\.ai-text\{animation:none\}/);
  h.c.disposeText();
@@ -123,4 +125,27 @@ test('AI only: every word animates through completion while geometry and content
  assert.equal(restored.length,0);
  assert.equal(intro.textContent,text);
  assert.equal(h.c.getOpening(),null);
+});
+
+test('ShitBot pause shares the existing thinking appearance and restores older conversations',()=>{
+ const h=harness(),intro=h.$('answerIntro');
+ assert.match(html,/#thinking,\.shitbot-thinking\{[^}]*color:#a3a3a7;[^}]*font-size:17px;[^}]*line-height:24px;[^}]*font-weight:400/);
+ assert.match(html,/html\[data-theme="light"\] #thinking,html\[data-theme="light"\] \.shitbot-thinking\{color:#717175\}/);
+ assert.match(html,/#answerIntro\.ai-text \.shitbot-thinking\.streaming\{\s*animation:motion2Fade \.45s/);
+ const legacy='Primeira resposta\n\n[ainda analisando...]';
+ const modern='Primeira resposta\n\nPensando';
+ for(const text of [legacy,modern]){
+  assert.equal(h.c.hasPendingMarker(text),true);
+  assert.equal(h.c.renderText(intro,text,'shitbot').length,0);
+  assert.equal(intro.textContent,modern);
+  assert.equal(intro.children.filter(node=>node.classList?.contains('shitbot-thinking')).length,1);
+  const completed=text+'\n\nResposta final';
+  assert.equal(h.c.hasPendingMarker(completed),false);
+  h.c.renderText(intro,completed,'shitbot');
+  assert.equal(intro.textContent,modern+'\n\nResposta final');
+ }
+ h.c.renderText(intro,modern,'general');
+ assert.ok(!intro.children.some(node=>node.classList?.contains('shitbot-thinking')));
+ assert.equal(h.c.hasPendingMarker('Estou Pensando'),false);
+ assert.match(html,/hasPendingShitbotMarker\(latestTurn\.intro\)/);
 });
