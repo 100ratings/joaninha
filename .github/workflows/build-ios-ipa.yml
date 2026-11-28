@@ -14,6 +14,25 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: Select iOS 26 SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          selected=""
+          for candidate in /Applications/Xcode_26.3.app /Applications/Xcode_26.2.app /Applications/Xcode_26.1.1.app /Applications/Xcode_26.0.1.app /Applications/Xcode_26.app /Applications/Xcode.app; do
+            if [ -d "$candidate/Contents/Developer" ]; then
+              export DEVELOPER_DIR="$candidate/Contents/Developer"
+              sdk=$(xcrun --sdk iphoneos --show-sdk-version 2>/dev/null || true)
+              if [[ "$sdk" == 26 || "$sdk" == 26.* ]]; then
+                selected="$DEVELOPER_DIR"
+                break
+              fi
+            fi
+          done
+          test -n "$selected" || { echo "An iOS 26 SDK is required"; exit 1; }
+          echo "DEVELOPER_DIR=$selected" >> "$GITHUB_ENV"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
       - name: Verify original Joaninha and native bridge
         run: node --test tests/*.test.cjs ios/native-runtime.test.cjs
       - name: Compile arm64 iPhone application
@@ -24,6 +43,8 @@ jobs:
           APP="$PWD/build/Payload/Joaninha.app"
           python3 ios/package_web.py "$APP"
           cp ios/main.m build/main.m
+          SDK_VERSION=$(xcrun --sdk iphoneos --show-sdk-version)
+          [[ "$SDK_VERSION" == 26 || "$SDK_VERSION" == 26.* ]]
           SDK=$(xcrun --sdk iphoneos --show-sdk-path)
           xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=15.0 -isysroot "$SDK" -fobjc-arc -fblocks -O2 -framework UIKit -framework WebKit -framework Foundation build/main.m -o "$APP/Joaninha"
           cat > build/LaunchScreen.storyboard <<'STORYBOARD'
@@ -87,7 +108,9 @@ jobs:
           codesign --force --sign - --timestamp=none "$APP"
           codesign --verify --strict "$APP"
           file "$APP/Joaninha"
-          xcrun vtool -show-build "$APP/Joaninha"
+          xcrun vtool -show-build "$APP/Joaninha" | tee build/native-sdk.txt
+          grep -Eq '^[[:space:]]*sdk[[:space:]]+26(\.[0-9]+)*[[:space:]]*$' build/native-sdk.txt
+          grep -Eq '^[[:space:]]*minos[[:space:]]+15\.0[[:space:]]*$' build/native-sdk.txt
           (cd build && /usr/bin/zip -q -r ChatGPT-Joaninha.ipa Payload)
           unzip -t build/ChatGPT-Joaninha.ipa
           python3 - <<'PY'
@@ -117,4 +140,4 @@ jobs:
           name: ChatGPT-Joaninha-IPA
           path: build/ChatGPT-Joaninha.ipa
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 90
