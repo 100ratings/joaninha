@@ -1,0 +1,53 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {test}=require('node:test');
+const fs=require('node:fs');
+const path=require('node:path');
+const src=fs.readFileSync(path.join(__dirname,'../backend/joaninha-ai.mjs'),'utf8');
+const token='test_access_token_'+ 'a'.repeat(32);
+const key='sk-proj-'+ 'b'.repeat(40);
+test('private AI Worker: auth, encryption, key validation, limits and bounded Responses API requests',async()=>{
+ const mock=src.replace("import { DurableObject } from 'cloudflare:workers';","class DurableObject {constructor(ctx,env){this.ctx=ctx;this.env=env;}}");
+ const mod=await import('data:text/javascript;base64,'+Buffer.from(mock).toString('base64'));
+ const storage=new Map(),kv={get:k=>storage.get(k),put:(k,v)=>storage.set(k,v)};
+ const obj=new mod.PrivateConfig({storage:{kv}},{});
+ const env={APP_ACCESS_TOKEN:token,KEY_ENCRYPTION_SECRET:Buffer.alloc(32,16).toString('base64'),AI_CONFIG:{getByName:()=>obj}};
+ const real=global.fetch,calls=[];
+ global.fetch=async(url,opts)=>{
+  calls.push({url,opts,body:JSON.parse(opts.body)});
+  if(opts.headers.Authorization==='Bearer sk-proj-'+'z'.repeat(40))return new Response('{}',{status:401});
+  return Response.json({output:[{type:'message',content:[{type:'output_text',text:'Resposta de teste'}]}]});
+ };
+ const invoke=(route,body={},access=token,origin='https://100ratings.github.io')=>mod.default.fetch(new Request('https://worker.example/'+route,{method:'POST',headers:{'Origin':origin,'Authorization':'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify(body)}),env);
+ try{
+  assert.equal((await invoke('status',{},'invalid')).status,401);
+  assert.equal((await invoke('status',{},token,'https://evil.example')).status,403);
+  assert.deepEqual(await (await invoke('status')).json(),{ok:true,configured:false});
+  assert.equal(calls.length,0);
+  assert.equal((await invoke('respond',{mode:'general',message:'oi',context:[]})).status,409);
+  assert.equal(calls.length,0);
+  assert.equal((await invoke('key',{key:'bad'})).status,400);
+  assert.deepEqual(await (await invoke('key',{key})).json(),{ok:true,configured:true});
+  assert.equal(calls.length,1);
+  assert.ok(!storage.get('openai-encrypted-v1').includes(key));
+  assert.equal((await invoke('key',{key:'sk-proj-'+'z'.repeat(40)})).status,422);
+  assert.equal(calls.length,2);
+  assert.deepEqual(await (await invoke('status')).json(),{ok:true,configured:true});
+  const ai=await invoke('respond',{mode:'general',message:'Segunda pergunta',context:[{role:'user',content:'Primeira pergunta'},{role:'assistant',content:'Primeira resposta'}]});
+  assert.deepEqual(await ai.json(),{ok:true,text:'Resposta de teste'});
+  const last=calls.at(-1);
+  assert.equal(last.opts.headers.Authorization,'Bearer '+key);
+  assert.equal(last.body.store,false);
+  assert.equal(last.body.input.length,3);
+  assert.ok(last.body.max_output_tokens<=1200);
+  const magic=await invoke('respond',{mode:'shitbot',message:'Alex, verde musgo',context:[{role:'assistant',content:'Never send this'}]});
+  assert.equal(magic.status,200);
+  assert.equal(calls.at(-1).body.input.length,1);
+  assert.ok(calls.at(-1).body.max_output_tokens<=120);
+  assert.match(calls.at(-1).body.instructions,/sem números de cartas/);
+  assert.equal((await invoke('respond',{mode:'general',message:'a'.repeat(4001),context:[]})).status,400);
+  for(let i=0;i<20;i++)await invoke('test');
+  assert.equal((await invoke('test')).status,429);
+  assert.ok(calls.length<=12);
+ }finally{global.fetch=real;}
+});

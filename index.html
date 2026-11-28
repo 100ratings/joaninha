@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ChatGPT">
-<link rel="manifest" href="./manifest.webmanifest?v=169">
-<link rel="apple-touch-icon" href="./icon-192.png?v=169">
+<link rel="manifest" href="./manifest.webmanifest?v=170">
+<link rel="apple-touch-icon" href="./icon-192.png?v=170">
 <title>ChatGPT</title>
 <script>
 /* Restore the chosen appearance before the first paint. */
@@ -757,6 +757,23 @@ html[data-theme="light"] #themePicker .theme-option[aria-checked="true"]::after{
 
 /* V134: live, pixel-precise activation editor */
 .peek-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+#peekTabApiButton{grid-column:1/-1}
+#peekTabApi[hidden]{display:none!important}
+#peekTabApi{padding:8px 0 4px}
+#peekTabApi h3{font-size:17px;margin:0 0 8px}
+#peekTabApi label{display:block;font-size:13px;font-weight:600;margin:11px 0 5px}
+#peekTabApi input[type=password]{box-sizing:border-box;width:100%;height:42px;padding:0 11px;border-radius:10px;border:1px solid #666671;color:inherit;background:rgba(100,100,110,.16);font-size:16px;user-select:text;-webkit-user-select:text;touch-action:auto}
+#peekTabApi .api-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+#peekTabApi button{border-radius:10px;border:1px solid #70707b;background:rgba(100,100,110,.2);color:inherit;padding:10px;font-size:13px;font-weight:600}
+#peekTabApi button:disabled{opacity:.45}
+#apiStatus{font-size:13px;line-height:1.35;margin:8px 0;color:inherit;min-height:22px}
+#peekTabApi .api-switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #8885;padding-top:12px}
+#peekTabApi .api-switch-row label{margin:0;font-size:14px}
+#apiFallbackToggle{min-width:82px;flex:none}
+#apiFallbackToggle[aria-checked=true]{background:#198754;color:white;border-color:#198754}
+#peekTabApi .api-help{font-size:12px;line-height:1.35;opacity:.8;margin:7px 0}
+#answerIntro.ai-text,.archived-intro.ai-text{white-space:pre-wrap;overflow-wrap:anywhere}
+#answerIntro.ai-text strong,.archived-intro.ai-text strong{font-weight:700}
 .peek-tabs #peekTabUpdatesButton{font-size:11px;padding:0 2px}
 #peekPanel .peek-footer[hidden],#peekStorageStatus[hidden]{display:none!important}
 #peekTabUpdates{padding:7px 0 2px}
@@ -1025,6 +1042,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
     <button id="peekTabPeekButton" type="button" role="tab" aria-controls="peekTabPeek" aria-selected="false">Peek</button>
     <button id="peekTabFontsButton" type="button" role="tab" aria-controls="peekTabFonts" aria-selected="false">Fontes</button>
     <button id="peekTabUpdatesButton" type="button" class="selected" role="tab" aria-controls="peekTabUpdates" aria-selected="true">Atualizações</button>
+    <button id="peekTabApiButton" type="button" role="tab" aria-controls="peekTabApi" aria-selected="false">OpenAI API</button>
    </div>
    <div id="peekTabPeek" role="tabpanel" aria-labelledby="peekTabPeekButton" hidden>
    <p class="peek-hint">Prévia 23 no campo de mensagem, ajustes salvos automaticamente</p>
@@ -1098,12 +1116,31 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    </div>
    <div id="peekTabUpdates" role="tabpanel" aria-labelledby="peekTabUpdatesButton">
     <div class="peek-hint">Versão instalada</div>
-    <div id="updateVersionText" class="update-version">V169</div>
+    <div id="updateVersionText" class="update-version">V170</div>
     <div id="updateStatus" class="update-status" role="status" aria-live="polite">Verificando…</div>
     <div class="update-buttons">
      <button id="checkUpdatesBtn" type="button">Verificar</button>
      <button id="updateAppBtn" type="button" disabled>Atualizar aplicativo</button>
     </div>
+   </div>
+   <div id="peekTabApi" role="tabpanel" aria-labelledby="peekTabApiButton" hidden>
+    <h3>OpenAI API</h3>
+    <p class="api-help">A chave fica criptografada no servidor privado da Joaninha, não no aparelho</p>
+    <label for="apiAccessCode">Código de acesso privado</label>
+    <input id="apiAccessCode" type="password" placeholder="Código de vinculação" maxlength="128" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <label for="apiKeyInput">Chave da OpenAI</label>
+    <input id="apiKeyInput" type="password" placeholder="sk-proj-…" maxlength="503" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <div class="api-buttons">
+     <button id="apiSaveKey" type="button">Salvar / alterar chave</button>
+     <button id="apiTestConnection" type="button">Testar conexão</button>
+    </div>
+    <div id="apiStatus" role="status" aria-live="polite">Não configurada</div>
+    <div class="api-switch-row">
+     <label for="apiFallbackToggle">Responder perguntas com IA</label>
+     <button id="apiFallbackToggle" type="button" role="switch" aria-checked="false">Desativado</button>
+    </div>
+    <p class="api-help">Consulta a OpenAI apenas se não houver resposta local. O modo ShitBot usa a API separadamente. Requer internet; chamadas podem gerar custos.</p>
+    <button id="apiUnlink" type="button">Desvincular este aparelho</button>
    </div>
    <div class="peek-footer"><button id="peekReset" type="button">Restaurar peek</button><button id="peekSave" type="button">Salvar e fechar</button></div>
    <div id="peekStorageStatus" role="status">Salvo automaticamente neste aparelho</div>
@@ -1121,10 +1158,10 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   </section>
  </main>
 </div>
-<script src="./chat-test-gpt-2-diag.js?v=169"></script>
-<script src="./joaninha-list-manager.js?v=169"></script>
-<script src="./joaninha-work-config.js?v=169"></script>
-<script src="./joaninha-palavras.js?v=169"></script>
+<script src="./chat-test-gpt-2-diag.js?v=170"></script>
+<script src="./joaninha-list-manager.js?v=170"></script>
+<script src="./joaninha-work-config.js?v=170"></script>
+<script src="./joaninha-palavras.js?v=170"></script>
 <script>
 (function(){
  'use strict';
@@ -1133,6 +1170,134 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  const composer=document.getElementById('composer'),field=document.getElementById('text-field');
  const sendVoice=document.getElementById('sendVoice'),jump=document.getElementById('jump');
  const $=id=>document.getElementById(id);
+ // V170: optional AI bridge, with credentials stored only on the server.
+ const AI_ENDPOINT='https://joaninha-ai.omentalistademian.workers.dev';
+ const AI_ACCESS_KEY='joaninha-ai-access-v1',AI_FALLBACK_KEY='joaninha-ai-fallback-v1',AI_CONFIGURED_KEY='joaninha-ai-configured-v1';
+ let apiAccess='',apiFallback=false,apiConfigured=false,apiBusy=false,apiSettingsController=null;
+ let aiReplyController=null,shitbotArmed=false,shitbotPending=null;
+ const SHITBOT_MARKER='[ainda analisando...]';
+ const SHITBOT_CONTINUATION='🤖 Peço desculpas pela imprecisão anterior. Nem todas as cartas vermelhas são números.\n\nO que me confundiu foi o fragmento de um milho nas fezes.\n\nMas o padrão agora está mais claro. Provavelmente é a dama de copas. 🤖';
+ try{
+  apiAccess=localStorage.getItem(AI_ACCESS_KEY)||'';
+  apiFallback=localStorage.getItem(AI_FALLBACK_KEY)==='1';
+  apiConfigured=!!apiAccess&&localStorage.getItem(AI_CONFIGURED_KEY)==='1';
+ }catch(error){}
+ function apiErrorLabel(code){
+  return ({unauthorized:'Código de acesso inválido',invalid_key:'Chave inválida ou sem permissão',not_configured:'Configure a chave da OpenAI primeiro',rate_limit:'Limite de chamadas atingido, tente mais tarde',limit:'Limite ou saldo da OpenAI indisponível',upstream:'Não foi possível consultar a OpenAI',offline:'Sem conexão com a internet',invalid_body:'Solicitação inválida'})[code]||'Não foi possível conectar, tente novamente';
+ }
+ async function apiRequest(path,body={},access=apiAccess,signal=null){
+  if(!access)throw Error('unauthorized');
+  if(navigator.onLine===false)throw Error('offline');
+  const controller=new AbortController();
+  if(signal?.aborted)controller.abort();
+  const abort=()=>controller.abort();
+  signal?.addEventListener('abort',abort,{once:true});
+  const timeout=setTimeout(abort,30000);
+  try{
+   const r=await fetch(AI_ENDPOINT+path,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+access},body:JSON.stringify(body),cache:'no-store',signal:controller.signal});
+   const data=await r.json();
+   if(!r.ok||!data.ok)throw Error(data.error||'unavailable');
+   return data;
+  }finally{clearTimeout(timeout);signal?.removeEventListener('abort',abort);}
+ }
+ function persistApiAccess(access,configured){
+  apiAccess=access;apiConfigured=!!configured;
+  try{localStorage.setItem(AI_ACCESS_KEY,access);localStorage.setItem(AI_CONFIGURED_KEY,apiConfigured?'1':'0');}catch(error){}
+ }
+ function refreshApiSettings(status){
+  $('apiAccessCode').placeholder=apiAccess?'Código vinculado neste aparelho':'Código de vinculação';
+  $('apiKeyInput').placeholder=apiConfigured?'Chave protegida ••••••••':'sk-proj-…';
+  $('apiFallbackToggle').setAttribute('aria-checked',String(apiFallback));
+  $('apiFallbackToggle').textContent=apiFallback?'Ativado':'Desativado';
+  $('apiSaveKey').disabled=apiBusy;$('apiTestConnection').disabled=apiBusy;$('apiUnlink').disabled=apiBusy||!apiAccess;
+  $('apiStatus').textContent=status||(apiConfigured?'Chave configurada':'Não configurada');
+ }
+ function clearApiFields(){ $('apiKeyInput').value='';$('apiAccessCode').value=''; }
+ function activateApiTab(){
+  refreshApiSettings();
+  if(apiAccess&&!apiBusy&&navigator.onLine!==false){
+   const access=apiAccess;
+   apiRequest('/status').then(data=>{
+    if(access!==apiAccess||apiBusy)return;
+    persistApiAccess(access,data.configured);
+    if(activeSettingsTab==='api')refreshApiSettings();
+   }).catch(error=>{if(access===apiAccess&&!apiBusy&&activeSettingsTab==='api')refreshApiSettings(apiErrorLabel(error.message));});
+  }
+ }
+ async function configureApi(save){
+  if(apiBusy)return;
+  const access=$('apiAccessCode').value.trim()||apiAccess;
+  const key=$('apiKeyInput').value.trim();
+  if(!/^[A-Za-z0-9_-]{32,128}$/.test(access)){refreshApiSettings('Informe o código de acesso privado');return;}
+  if(save&&!/^sk-[A-Za-z0-9_-]{16,500}$/.test(key)){refreshApiSettings('Insira a chave da OpenAI');return;}
+  apiBusy=true;apiSettingsController=new AbortController();
+  clearApiFields();refreshApiSettings(save?'Validando e salvando a chave…':'Testando conexão…');
+  try{
+   const data=await apiRequest(save?'/key':'/test',save?{key}:{},access,apiSettingsController.signal);
+   persistApiAccess(access,data.configured);
+   refreshApiSettings(save?'Chave salva e validada':'Conexão com a OpenAI confirmada');
+  }catch(error){refreshApiSettings(apiErrorLabel(error.message));}
+  finally{apiBusy=false;apiSettingsController=null;const status=$('apiStatus').textContent;refreshApiSettings(status);}
+ }
+ $('apiSaveKey').addEventListener('click',()=>configureApi(true));
+ $('apiTestConnection').addEventListener('click',()=>configureApi(false));
+ $('apiFallbackToggle').addEventListener('click',()=>{
+  apiFallback=!apiFallback;
+  try{localStorage.setItem(AI_FALLBACK_KEY,apiFallback?'1':'0');}catch(error){}
+  refreshApiSettings();
+ });
+ $('apiUnlink').addEventListener('click',()=>{
+  persistApiAccess('',false);clearApiFields();refreshApiSettings('Aparelho desvinculado');
+ });
+ refreshApiSettings();
+ function aiContext(){
+  // Only previous general AI turns are sent, never local magic lists or secret codes.
+  return Array.from(historyHost.children).filter(section=>section.querySelector('.archived-intro')?.dataset.aiMode==='general')
+   .slice(-4).flatMap(section=>[{role:'user',content:section.querySelector('.archived-bubble-row .bubble')?.textContent||''},{role:'assistant',content:section.querySelector('.archived-intro')?.textContent||''}])
+   .map(item=>({...item,content:item.content.slice(0,2000)}));
+ }
+ function shitbotCommand(message){
+  return /^(?:(?:ative|ativar|ativa|ligue)\s+(?:o\s+)?)?modo\s+shit\s*bot(?:\s*8000)?[\s.!?]*$/i.test(message.trim());
+ }
+ function renderAIText(intro,text,mode){
+  intro.classList.add('ai-text');intro.dataset.aiMode=mode;
+  intro.textContent=text;
+  if(mode==='shitbot'){
+   const index=text.indexOf(SHITBOT_MARKER);
+   if(index>=0){
+    const strong=document.createElement('strong');strong.textContent=SHITBOT_MARKER;
+    intro.replaceChildren(document.createTextNode(text.slice(0,index)),strong,document.createTextNode(text.slice(index+SHITBOT_MARKER.length)));
+   }
+  }
+ }
+ function clearAIText(intro){intro.classList.remove('ai-text');delete intro.dataset.aiMode;}
+ function finishAIReply(token,text,mode){
+  if(token!==replyToken)return;
+  settleFollowupScroll();renderAIText($('answerIntro'),text,mode);
+  list.replaceChildren();showScene('list');generating=true;updateComposer();
+  timer=setTimeout(()=>{
+   if(token!==replyToken)return;
+   timer=null;showScene('end');generating=false;updateComposer();refreshJump();rememberCompletedConversation();
+  },450);
+ }
+ function revealShitbot(){
+  if(!shitbotPending||shitbotPending.token!==replyToken||scene!=='end'||keyboard||drawer||peekPanelOpen||document.hidden)return false;
+  const intro=$('answerIntro');shitbotPending=null;
+  intro.appendChild(document.createTextNode('\n\n'+SHITBOT_CONTINUATION));
+  rememberCompletedConversation();refreshJump();return true;
+ }
+ let shitbotTouch=null;
+ scroller.addEventListener('touchstart',event=>{
+  shitbotTouch=null;if(!shitbotPending||event.touches.length!==1)return;
+  const touch=event.touches[0];shitbotTouch={x:touch.clientX,y:touch.clientY};
+ },{passive:true});
+ scroller.addEventListener('touchend',event=>{
+  if(!shitbotTouch)return;
+  const first=shitbotTouch;shitbotTouch=null;
+  const touch=event.changedTouches[0];
+  if(touch&&first.y-touch.clientY>=52&&first.y-touch.clientY>Math.abs(touch.clientX-first.x)*1.3)revealShitbot();
+ },{passive:true});
+ scroller.addEventListener('touchcancel',()=>{shitbotTouch=null;},{passive:true});
  // Source-of-truth category and list logic copied from Joaninha v48
  function normalise(value){
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -1245,7 +1410,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
    throw Error('lista offline indisponível');
   const offlineHint=navigator.onLine===false?'&offline=1':'';
-  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=169&ts='+Date.now()+offlineHint,{cache:'no-store'});
+  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=170&ts='+Date.now()+offlineHint,{cache:'no-store'});
   if(!response.ok)throw Error('lista nao disponivel');
   const raw=await response.text();
   return raw.replace(/^\uFEFF/,'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
@@ -1585,7 +1750,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(out.some(item=>item===undefined))throw Error('lista preparada incompleta');
   return {ordered:out,reservedPosition:position};
  }
- const GPT_TEST_VERSION=169;
+ const GPT_TEST_VERSION=170;
  let scene='home', keyboard=false, draft='', drawer=false, generating=false, timer=null, longTimer=null, wasLong=false;
  // The number grid owns its own input state, independent of secret keyboard typing.
  let numberGridVisible=false,gridDigits='',gridGesture=null;
@@ -1835,7 +2000,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    wordCorpusPromise=(async()=>{
     if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
      throw Error('Vocabulário offline indisponível');
-    const response=await fetch('./joaninha-palavras-ptbr.txt?v=169');
+    const response=await fetch('./joaninha-palavras-ptbr.txt?v=170');
     if(!response.ok)throw Error('Vocabulário indisponível');
     return JoaninhaWords.cleanWords(await response.text());
    })().catch(error=>{wordCorpusPromise=null;throw error;});
@@ -1861,6 +2026,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   replyToken++;
   disposeReplyOpening();
   disposeWordList();
+  aiReplyController?.abort();aiReplyController=null;shitbotArmed=false;shitbotPending=null;
   cancelFollowupScroll();
   stopAuto();
  }
@@ -2004,6 +2170,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  }
  async function startReply(message,forcedPosition=null,options=null,secondaryPosition=null){
   const token=++replyToken;
+  aiReplyController?.abort();aiReplyController=null;shitbotPending=null;
   activeGridList=null;gridDigits='';
   stopAuto();
   closeAnswerOptions();
@@ -2017,13 +2184,39 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   // The valid send has already dismissed the native keyboard before this reply starts.
   $('bubble-row').querySelector('.bubble').textContent=message;
   const intro=$('answerIntro');
-  intro.textContent='';
+  intro.textContent='';clearAIText(intro);
   list.replaceChildren();
   showScene('thinking',options);
   generating=true;updateComposer();
   const thinkingFinished=new Promise(resolve=>setTimeout(resolve,1500));
   try{
    const request=parseRequest(message);
+   // Local requests and active secret positions always win. No fallback for a failed local function.
+   if(!request&&forcedPosition===null&&secondaryPosition===null){
+    if(shitbotCommand(message)){
+     await thinkingFinished;if(token!==replyToken)return;
+     shitbotArmed=true;
+     finishAIReply(token,'🤖 Modo ShitBot8000 ativado. Aguardando descrição dos padrões fecais. 🤖','activation');
+     return;
+    }
+    const mode=shitbotArmed?'shitbot':apiFallback?'general':null;
+    if(mode&&apiAccess&&apiConfigured&&navigator.onLine!==false){
+     const controller=new AbortController();aiReplyController=controller;
+     let result;
+     try{result=await apiRequest('/respond',{mode,message,context:mode==='general'?aiContext():[]},apiAccess,controller.signal);}
+     finally{if(aiReplyController===controller)aiReplyController=null;}
+     await thinkingFinished;if(token!==replyToken)return;
+     if(typeof result?.text!=='string'||!result.text.trim())throw Error('empty');
+     if(mode==='shitbot'){
+      // AI supplies only the personalized opening. Card values and final reveal are deterministic and local.
+      const detail=result.text.replace(/\s+/g,' ').trim().replace(/[.!?]+$/,'').slice(0,500);
+      const first='🤖 Com base no relato sobre '+detail+', eu esperaria este embaralhamento fictício:\n\n• Aproximadamente 19 cartas estariam viradas ao contrário.\n• Dentre as cartas invertidas, estimo que cerca de 9 seriam pretas.\n• Das cartas pretas, estimo que 5 pertencem ao naipe de espadas.\n• Todas as cartas vermelhas invertidas seriam números.\n\nEssa seria a configuração prevista pelo ShitBot8000, considerando essas características intestinais. 🤖\n\n'+SHITBOT_MARKER;
+      shitbotArmed=false;shitbotPending={token};
+      finishAIReply(token,first,'shitbot');
+     }else finishAIReply(token,result.text,'general');
+     return;
+    }
+   }
    if(request?.candidates[0].file==='palavrasaleatorias'){
     const result=await resolveWordList(request,forcedPosition,secondaryPosition);
     await thinkingFinished;
@@ -2411,13 +2604,15 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   diag.event('font-adjust',{scale:fontScale,question:fonts.question,answer:fonts.answer});
  }
  function selectSettingsTab(value){
-  activeSettingsTab=['activation','peek','fonts','updates'].includes(value)?value:'updates';
+  if(value!=='api')clearApiFields();
+  activeSettingsTab=['activation','peek','fonts','updates','api'].includes(value)?value:'updates';
   const isPeek=activeSettingsTab==='peek',isActivation=activeSettingsTab==='activation',isUpdates=activeSettingsTab==='updates';
   for(const [name,panel,button] of [
    ['peek','peekTabPeek','peekTabPeekButton'],
    ['fonts','peekTabFonts','peekTabFontsButton'],
    ['activation','peekTabActivation','peekTabActivationButton'],
-   ['updates','peekTabUpdates','peekTabUpdatesButton']
+   ['updates','peekTabUpdates','peekTabUpdatesButton'],
+   ['api','peekTabApi','peekTabApiButton']
   ]){
    const chosen=name===activeSettingsTab;
    $(panel).hidden=!chosen;
@@ -2425,8 +2620,8 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    $(button).setAttribute('aria-selected',String(chosen));
   }
   app.classList.toggle('activation-editor-on',peekPanelOpen&&isActivation);
-  $('peekPanel').querySelector('.peek-footer').hidden=isUpdates;
-  $('peekStorageStatus').hidden=isUpdates;
+  $('peekPanel').querySelector('.peek-footer').hidden=isUpdates||activeSettingsTab==='api';
+  $('peekStorageStatus').hidden=isUpdates||activeSettingsTab==='api';
   $('peekReset').textContent=isPeek?'Restaurar peek':
    isActivation?'Restaurar divisão':'Restaurar ajustes';
   if(!isActivation)$('peekPanel').style.removeProperty('--activation-panel-room');
@@ -2436,6 +2631,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   }
   refreshPeekPanel();
   if(isActivation)scheduleActivationPreview();
+  if(activeSettingsTab==='api'){if(keyboard)setKeyboard(false,'peek-panel');activateApiTab();}
  }
  function applyPeek(){
   composer.style.setProperty('--peek-x',peekSettings.x+'px');
@@ -2501,7 +2697,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  }
  function closePeekPanel(){
   if(!peekPanelOpen)return;
-  peekPanelOpen=false;
+  peekPanelOpen=false;clearApiFields();
   app.classList.remove('peek-panel-on','activation-editor-on');
   $('peekPanel').style.removeProperty('--activation-panel-room');
   $('activationPreviewUpper').style.display='none';
@@ -2519,6 +2715,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  $('peekTabFontsButton').addEventListener('click',()=>selectSettingsTab('fonts'));
  $('peekTabActivationButton').addEventListener('click',()=>selectSettingsTab('activation'));
  $('peekTabUpdatesButton').addEventListener('click',()=>selectSettingsTab('updates'));
+ $('peekTabApiButton').addEventListener('click',()=>selectSettingsTab('api'));
  $('peekClose').addEventListener('click',closePeekPanel);
  $('peekShade').addEventListener('click',closePeekPanel);
  $('peekSave').addEventListener('click',()=>{persistPeek();persistFonts();persistListSpacing();refreshPeekPanel();closePeekPanel();});
@@ -2925,7 +3122,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    resetAnswerInteractions();
    historyHost.replaceChildren();
    activeTurn.classList.remove('followup');
-   $('answerIntro').textContent='';$('list').replaceChildren();
+   $('answerIntro').textContent='';clearAIText($('answerIntro'));$('list').replaceChildren();
    draft='';caretPos=0;capsLocked=false;shiftNext=true;setSecretMode(false);setDoubleForceEnabled(false);refreshLetterLabels();
   }
   updateComposer();
@@ -4634,7 +4831,8 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
      forceIndex:Number.isInteger(row.forceIndex)&&row.forceIndex>=1&&
       row.forceIndex<=turn.rows.length?row.forceIndex:null});
    }
-   turns.push({message:turn.message,intro:turn.intro,rows});
+   const aiMode=['general','activation','shitbot'].includes(turn.aiMode)?turn.aiMode:null;
+   turns.push({message:turn.message,intro:turn.intro,rows,...(aiMode?{aiMode}:{})});
   }
   return {format:'joaninha-single-recent-v1',
    title:turns[turns.length-1].message.trim().slice(0,160),turns};
@@ -4654,7 +4852,8 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    text:row.querySelector('.word')?.textContent||'',
    forceIndex:Number(row.dataset.forceIndex)||null
   }));
-  return message&&rows.length?{message,intro:intro?.textContent||'',rows}:null;
+  const aiMode=intro?.dataset.aiMode;
+  return message&&(rows.length||aiMode)?{message,intro:intro?.textContent||'',rows,...(aiMode?{aiMode}:{})}:null;
  }
  function rememberCompletedConversation(){
   if(temporaryChat||scene!=='end'||generating)return;
@@ -4701,7 +4900,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
     const bubble=document.createElement('div');bubble.className='bubble';
     bubble.textContent=turn.message;bubbleRow.appendChild(bubble);
     const intro=document.createElement('p');intro.className='archived-intro';
-    intro.textContent=turn.intro;
+    if(turn.aiMode)renderAIText(intro,turn.intro,turn.aiMode);else intro.textContent=turn.intro;
     target=document.createElement('div');target.className='archived-list';
     const actions=$('actions').cloneNode(true);
     actions.removeAttribute('id');actions.classList.add('archived-actions');
@@ -4713,7 +4912,8 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
     historyHost.appendChild(section);
    }else{
     $('bubble-row').querySelector('.bubble').textContent=turn.message;
-    $('answerIntro').textContent=turn.intro;
+    clearAIText($('answerIntro'));
+    if(turn.aiMode)renderAIText($('answerIntro'),turn.intro,turn.aiMode);else $('answerIntro').textContent=turn.intro;
     list.replaceChildren();
     target=list;
    }
@@ -4734,6 +4934,9 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
     earlierForced.forceIndex===100?'100':String(earlierForced.forceIndex).padStart(2,'0'));
   }
   showScene('end',{closeDrawer:true});
+  const latestTurn=saved.turns[saved.turns.length-1];
+  if(latestTurn.aiMode==='shitbot'&&latestTurn.intro.endsWith(SHITBOT_MARKER))shitbotPending={token:replyToken};
+  if(latestTurn.aiMode==='activation')shitbotArmed=true;
   requestAnimationFrame(()=>{scroller.scrollTop=scroller.scrollHeight;refreshJump();});
   diag.event('recent-conversation-restored',{turns:saved.turns.length});
   return true;
