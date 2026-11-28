@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ChatGPT">
-<link rel="manifest" href="./manifest.webmanifest?v=161">
-<link rel="apple-touch-icon" href="./icon-192.png?v=161">
+<link rel="manifest" href="./manifest.webmanifest?v=162">
+<link rel="apple-touch-icon" href="./icon-192.png?v=162">
 <title>ChatGPT</title>
 <script>
 /* Restore the chosen appearance before the first paint. */
@@ -1029,7 +1029,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    </div>
    <div id="peekTabUpdates" role="tabpanel" aria-labelledby="peekTabUpdatesButton">
     <div class="peek-hint">Versão instalada</div>
-    <div id="updateVersionText" class="update-version">V161</div>
+    <div id="updateVersionText" class="update-version">V162</div>
     <div id="updateStatus" class="update-status" role="status" aria-live="polite">Verificando…</div>
     <div class="update-buttons">
      <button id="checkUpdatesBtn" type="button">Verificar</button>
@@ -1052,10 +1052,10 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   </section>
  </main>
 </div>
-<script src="./chat-test-gpt-2-diag.js?v=161"></script>
-<script src="./joaninha-list-manager.js?v=161"></script>
-<script src="./joaninha-work-config.js?v=161"></script>
-<script src="./joaninha-palavras.js?v=161"></script>
+<script src="./chat-test-gpt-2-diag.js?v=162"></script>
+<script src="./joaninha-list-manager.js?v=162"></script>
+<script src="./joaninha-work-config.js?v=162"></script>
+<script src="./joaninha-palavras.js?v=162"></script>
 <script>
 (function(){
  'use strict';
@@ -1176,7 +1176,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
    throw Error('lista offline indisponível');
   const offlineHint=navigator.onLine===false?'&offline=1':'';
-  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=161&ts='+Date.now()+offlineHint,{cache:'no-store'});
+  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=162&ts='+Date.now()+offlineHint,{cache:'no-store'});
   if(!response.ok)throw Error('lista nao disponivel');
   const raw=await response.text();
   return raw.replace(/^\uFEFF/,'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
@@ -1516,7 +1516,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(out.some(item=>item===undefined))throw Error('lista preparada incompleta');
   return {ordered:out,reservedPosition:position};
  }
- const GPT_TEST_VERSION=161;
+ const GPT_TEST_VERSION=162;
  let scene='home', keyboard=false, draft='', drawer=false, generating=false, timer=null, longTimer=null, wasLong=false;
  // The number grid owns its own input state, independent of secret keyboard typing.
  let numberGridVisible=false,gridDigits='',gridGesture=null;
@@ -1721,7 +1721,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    wordCorpusPromise=(async()=>{
     if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
      throw Error('Vocabulário offline indisponível');
-    const response=await fetch('./joaninha-palavras-ptbr.txt?v=161');
+    const response=await fetch('./joaninha-palavras-ptbr.txt?v=162');
     if(!response.ok)throw Error('Vocabulário indisponível');
     return JoaninhaWords.cleanWords(await response.text());
    })().catch(error=>{wordCorpusPromise=null;throw error;});
@@ -4643,9 +4643,10 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  $('checkUpdatesBtn').addEventListener('click',()=>checkForTestUpdate(false));
  $('updateAppBtn').addEventListener('click',()=>applyAvailableTestUpdate(false));
  // V161: restore the sidebar swipe ONLY on the empty, idle home background.
- // The gesture must not compete with a list, keyboard, secret input or panel.
+ // V162: allow the same blank-background gesture with the ordinary keyboard
+ // open; setDrawer already closes it. Lists, secret input and panels stay excluded.
  function homeSwipeAvailable(){
-  return scene==='home'&&!drawer&&!keyboard&&!draft&&!generating&&
+  return scene==='home'&&!drawer&&!draft&&!generating&&
    !secretMode&&!numberGridVisible&&!probingStartupKeyboard&&
    !manualInjectOpen&&!peekPanelOpen&&!gridSettingsOpen&&!testUpdateInProgress&&themePicker.hidden&&
    !workPicker.classList.contains('visible')&&!app.classList.contains('jd-open')&&

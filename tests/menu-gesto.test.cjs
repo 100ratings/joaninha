@@ -40,9 +40,9 @@ test('clear rightward swipe opens only in the idle home from the left half',()=>
   const m=setup();m.gesture({},end);assert.deepEqual(m.opened,[]);
  }
 });
-test('keyboard, conversation, secret modes, drafts, overlays and updates never activate the swipe',()=>{
+test('conversation, secret modes, drafts, overlays and updates never activate the swipe',()=>{
  for(const opts of [
-  {scene:'thinking'},{scene:'list'},{scene:'end'},{drawer:true},{keyboard:true},{draft:'text'},{generating:true},
+  {scene:'thinking'},{scene:'list'},{scene:'end'},{drawer:true},{draft:'text'},{generating:true},{keyboard:true,draft:'typed'},{keyboard:true,secretMode:true},{keyboard:true,numberGridVisible:true},
   {secretMode:true},{numberGridVisible:true},{probingStartupKeyboard:true},{manualInjectOpen:true},
   {peekPanelOpen:true},{gridSettingsOpen:true},{testUpdateInProgress:true},{themePicker:{hidden:false}},
   {workPicker:{classList:{contains:()=>true}}},{app:{classList:{contains:()=>true}}},
@@ -53,12 +53,12 @@ test('keyboard, conversation, secret modes, drafts, overlays and updates never a
  }
 });
 test('vertical movement, cancellation and changes of state invalidate candidates',()=>{
- for(const mode of ['vertical','multitouch','cancel','keyboard','list','different-touch']){
+ for(const mode of ['vertical','multitouch','cancel','secret','list','different-touch']){
   const m=setup();m.emit('touchstart');
   if(mode==='vertical')m.emit('touchmove',{x:35,y:345});
   if(mode==='multitouch')m.emit('touchmove',{count:2});
   if(mode==='cancel')m.emit('touchcancel');
-  if(mode==='keyboard')m.c.keyboard=true;
+  if(mode==='secret')m.c.secretMode=true;
   if(mode==='list')m.c.scene='end';
   if(mode==='different-touch')m.emit('touchmove',{id:2});
   m.emit('touchend',{x:200,count:0});assert.deepEqual(m.opened,[]);
@@ -76,7 +76,25 @@ test('mouse preview uses the same guards, waits for the drag click, and touch po
  const m=setup({isIOS:false,standalone:false});m.emit('pointerdown');m.emit('pointerup',{x:175});
  assert.deepEqual(m.opened,[]);m.flush();assert.deepEqual(m.opened,[true]);
  const t=setup();t.emit('pointerdown',{pointerType:'touch'});t.emit('pointerup',{pointerType:'touch',x:175});t.flush();assert.deepEqual(t.opened,[]);
- for(const change of [{scene:'end'},{keyboard:true}]){
+ for(const change of [{scene:'end'},{secretMode:true},{draft:'typed'}]){
   const n=setup();n.emit('pointerdown');n.emit('pointerup',{x:175});Object.assign(n.c,change);n.flush();assert.deepEqual(n.opened,[]);
  }
+});
+
+test('V162 swiping on the blank area above an open ordinary keyboard closes it through the original drawer function',()=>{
+ const m=setup({keyboard:true,composer:{getBoundingClientRect:()=>({top:480})}});
+ const calls=[];
+ m.c.setKeyboard=(open,reason)=>{calls.push(['keyboard',open,reason]);m.c.keyboard=open};
+ m.c.app.classList.toggle=(name,open)=>calls.push([name,open]);
+ const source=html.slice(html.indexOf(' function setDrawer('),html.indexOf(' function setKeyboard('));
+ vm.runInContext(source,m.c);
+ const result=m.gesture({x:40,y:250},{x:180,y:251});
+ assert.equal(result.after,1);
+ assert.deepEqual(calls,[['keyboard',false,'drawer-open'],['drawer-open',true]]);
+ assert.equal(m.c.keyboard,false);assert.equal(m.c.drawer,true);
+ for(const start of [{y:490},{target:{id:'composer'}},{target:{id:'keyboard'}},{x:220}]){
+  const n=setup({keyboard:true,composer:{getBoundingClientRect:()=>({top:480})}});
+  n.gesture(start,{x:390,y:300});assert.deepEqual(n.opened,[]);
+ }
+ const short=setup({keyboard:true});short.gesture({x:40},{x:47});assert.deepEqual(short.opened,[]);
 });
