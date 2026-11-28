@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ChatGPT">
-<link rel="manifest" href="./manifest.webmanifest?v=172">
-<link rel="apple-touch-icon" href="./icon-192.png?v=172">
+<link rel="manifest" href="./manifest.webmanifest?v=173">
+<link rel="apple-touch-icon" href="./icon-192.png?v=173">
 <title>ChatGPT</title>
 <script>
 /* Restore the chosen appearance before the first paint. */
@@ -337,18 +337,18 @@ html[data-theme="light"] #numberGridOverlay .number-grid-cell{border-color:rgba(
 /* Keep pressed-key highlighting only, never show a character popup above the key */
 #text-field .input-line{display:block;white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;line-height:23px}
 #text-field .input-before,#text-field .input-after{white-space:pre-wrap;overflow-wrap:anywhere}
-#text-field .input-line .blue-caret{display:none;vertical-align:-4px;margin:0 1px}
+#text-field .input-line .blue-caret{display:none;vertical-align:top;margin:0 1px}
 #app.keyboard-on #text-field .input-line .blue-caret{display:inline-block}
 #text-field .input-placeholder{color:#8b8b90;white-space:nowrap}
 #app.keyboard-on #composer,#composer.expanded-draft{height:calc(91px + var(--input-extra,0px));grid-template-rows:calc(42px + var(--input-extra,0px)) 38px}
 /* The visible text scrolls inside its own row, never the composer or the native input. */
 #composer.expanded-draft{transition:bottom .2s ease,left .2s ease,right .2s ease}
-#text-field .input-line{width:100%;min-width:0;overflow:hidden;max-height:26px}
+#text-field .input-line{width:100%;min-width:0;overflow:hidden;max-height:23px}
 #app.keyboard-on #text-field,#composer.expanded-draft #text-field{
  min-height:38px;max-height:calc(42px + var(--input-extra,0px));overflow:hidden
 }
 #app.keyboard-on #text-field .input-line,#composer.expanded-draft #text-field .input-line{
- max-height:calc(26px + var(--input-extra,0px));overflow-y:auto;scrollbar-width:none;
+ max-height:calc(23px + var(--input-extra,0px));overflow-y:auto;scrollbar-width:none;
  overscroll-behavior:contain
 }
 #text-field .input-line::-webkit-scrollbar{display:none}
@@ -1142,7 +1142,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    </div>
    <div id="peekTabUpdates" role="tabpanel" aria-labelledby="peekTabUpdatesButton">
     <div class="peek-hint">Versão instalada</div>
-    <div id="updateVersionText" class="update-version">V172</div>
+    <div id="updateVersionText" class="update-version">V173</div>
     <div id="updateStatus" class="update-status" role="status" aria-live="polite">Verificando…</div>
     <div class="update-buttons">
      <button id="checkUpdatesBtn" type="button">Verificar</button>
@@ -1184,10 +1184,10 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   </section>
  </main>
 </div>
-<script src="./chat-test-gpt-2-diag.js?v=172"></script>
-<script src="./joaninha-list-manager.js?v=172"></script>
-<script src="./joaninha-work-config.js?v=172"></script>
-<script src="./joaninha-palavras.js?v=172"></script>
+<script src="./chat-test-gpt-2-diag.js?v=173"></script>
+<script src="./joaninha-list-manager.js?v=173"></script>
+<script src="./joaninha-work-config.js?v=173"></script>
+<script src="./joaninha-palavras.js?v=173"></script>
 <script>
 (function(){
  'use strict';
@@ -1480,7 +1480,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
    throw Error('lista offline indisponível');
   const offlineHint=navigator.onLine===false?'&offline=1':'';
-  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=172&ts='+Date.now()+offlineHint,{cache:'no-store'});
+  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=173&ts='+Date.now()+offlineHint,{cache:'no-store'});
   if(!response.ok)throw Error('lista nao disponivel');
   const raw=await response.text();
   return raw.replace(/^\uFEFF/,'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
@@ -1820,7 +1820,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(out.some(item=>item===undefined))throw Error('lista preparada incompleta');
   return {ordered:out,reservedPosition:position};
  }
- const GPT_TEST_VERSION=172;
+ const GPT_TEST_VERSION=173;
  let scene='home', keyboard=false, draft='', drawer=false, generating=false, timer=null, longTimer=null, wasLong=false;
  // The number grid owns its own input state, independent of secret keyboard typing.
  let numberGridVisible=false,gridDigits='',gridGesture=null;
@@ -2070,7 +2070,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    wordCorpusPromise=(async()=>{
     if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
      throw Error('Vocabulário offline indisponível');
-    const response=await fetch('./joaninha-palavras-ptbr.txt?v=172');
+    const response=await fetch('./joaninha-palavras-ptbr.txt?v=173');
     if(!response.ok)throw Error('Vocabulário indisponível');
     return JoaninhaWords.cleanWords(await response.text());
    })().catch(error=>{wordCorpusPromise=null;throw error;});
@@ -2411,8 +2411,10 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   // Use the rendered caret rather than the native textarea's differently sized
   // invisible text. Scroll only this line viewport, not the page or thread.
   const visible=inputLine.getBoundingClientRect(),caret=cursor.getBoundingClientRect();
-  if(caret.top<visible.top)inputLine.scrollTop+=caret.top-visible.top;
-  else if(caret.bottom>visible.bottom)inputLine.scrollTop+=caret.bottom-visible.bottom;
+  const caretLine=Math.max(0,Math.round((caret.top-visible.top+inputLine.scrollTop)/lineHeight));
+  const firstLine=Math.max(0,Math.round(inputLine.scrollTop/lineHeight));
+  const nextFirst=Math.max(0,Math.min(caretLine,Math.max(firstLine,caretLine-lines+1)));
+  inputLine.scrollTop=nextFirst*lineHeight;
  }
  // Re-measure on orientation and animated width changes, never on height alone.
  if(typeof ResizeObserver==='function'){

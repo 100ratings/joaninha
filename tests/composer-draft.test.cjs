@@ -59,12 +59,12 @@ test('short and empty drafts restore compact layout and remove scroll clearance'
 test('caret follows editing beyond the four-line cap by scrolling only the visible text',()=>{
  const r=harness();
  r.state.contentWidth=700;r.state.contentHeight=230;
- r.state.visibleBottom=195;r.state.caretTop=243;r.state.caretBottom=265;
+ r.state.visibleBottom=192;r.state.caretTop=238;r.state.caretBottom=260;
  r.run('a long draft');
- assert.equal(r.inputLine.scrollTop,70);
- r.state.caretTop=80;r.state.caretBottom=102;r.run('a long draft');
- assert.equal(r.inputLine.scrollTop,50);
- assert.match(html,/#text-field \.input-line\{width:100%;min-width:0;overflow:hidden;max-height:26px\}/);
+ assert.equal(r.inputLine.scrollTop,69);
+ r.state.caretTop=77;r.state.caretBottom=99;r.run('a long draft');
+ assert.equal(r.inputLine.scrollTop,46);
+ assert.match(html,/#text-field \.input-line\{width:100%;min-width:0;overflow:hidden;max-height:23px\}/);
  assert.match(html,/#app\.keyboard-on #composer,#composer\.expanded-draft\{height:calc\(91px \+ var\(--input-extra,0px\)\)/);
  assert.match(html,/#app\.keyboard-on #text-field,#composer\.expanded-draft #text-field\{[^]*?overflow:hidden/);
  assert.doesNotMatch(source,/scrollIntoView|scroller\.scrollTop|window\.scroll/);
