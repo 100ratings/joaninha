@@ -131,6 +131,6 @@ test('ordinary generator uses opening-only reveal, while 10k word-list logic sta
  assert.match(html,/function cancelReply\(\)\{\s*replyToken\+\+;\s*disposeReplyOpening\(\);\s*disposeWordList\(\)/);
  assert.doesNotMatch(html,/if\(openingWordList\|\|openingReplyList\)\{jump/);
  assert.match(html,/#app\.scene-list #list \.row\.reply-stream-pending\{visibility:hidden\}/);
- assert.match(html,/#app\.scene-list #list \.row\.reply-stream-row\{\s*animation:motion2Rise \.38s/);
+ assert.match(html,/#app\.scene-list #list \.row\.reply-stream-row\{\s*animation:motion2Fade \.38s/);
  assert.match(html,/openingWordList=JoaninhaWords\.reveal/);
 });

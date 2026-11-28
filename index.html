@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ChatGPT">
-<link rel="manifest" href="./manifest.webmanifest?v=168">
-<link rel="apple-touch-icon" href="./icon-192.png?v=168">
+<link rel="manifest" href="./manifest.webmanifest?v=169">
+<link rel="apple-touch-icon" href="./icon-192.png?v=169">
 <title>ChatGPT</title>
 <script>
 /* Restore the chosen appearance before the first paint. */
@@ -450,21 +450,8 @@ html[data-theme="light"] #numberGridOverlay .number-grid-cell{border-color:rgba(
   Aplicado em clone isolado: apenas aparencia, sem alterar foco, teclado ou magia
   Nao animar #composer/#nativeInput/#text-field/#secretPeek
 */
-@keyframes motion2Bubble{
-  0%{opacity:0;transform:translate3d(0,24px,0) scale(.94)}
-  75%{opacity:1;transform:translate3d(0,-2px,0) scale(1.005)}
-  100%{opacity:1;transform:translate3d(0,0,0) scale(1)}
-}
-/* V166: the IPA keeps the message entrance, but never passes its resting
-   position. The existing Safari/PWA motion remains unchanged. */
-@keyframes nativeMessageEntry{
-  0%{opacity:0;transform:translate3d(0,24px,0) scale(.94)}
-  100%{opacity:1;transform:translate3d(0,0,0) scale(1)}
-}
-@keyframes motion2Rise{
-  0%{opacity:0;transform:translate3d(0,25px,0)}
-  100%{opacity:1;transform:translate3d(0,0,0)}
-}
+/* Conversation elements fade in at their final coordinates. No translation,
+   overshoot or scale is applied to the question, list or reply controls. */
 @keyframes motion2Fade{0%{opacity:0}100%{opacity:1}}
 /* The initial page must render at full opacity, without a brightness fade.
    iOS provides its own launch transition; keep in-app motion separate. */
@@ -512,36 +499,33 @@ html[data-theme="light"] #numberGridOverlay .number-grid-cell{border-color:rgba(
 #sendVoice{transition:background-color .3s ease}
 /* 3) Envio: a pergunta surge como mensagem, depois pensando */
 #app.scene-thinking #bubble-row{
- animation:motion2Bubble .52s cubic-bezier(.2,.84,.2,1) both
-}
-html.joaninha-native #app.scene-thinking #bubble-row{
- animation-name:nativeMessageEntry
+ animation:motion2Fade .52s cubic-bezier(.2,.84,.2,1) both
 }
 #app.scene-thinking #thinking{
- animation:motion2Rise .45s .13s cubic-bezier(.2,.8,.2,1) both
+ animation:motion2Fade .45s .13s cubic-bezier(.2,.8,.2,1) both
 }
 /* 4) Resposta: introducao e cada item da lista aparecem suavemente */
 #app.scene-list #answerIntro{
- animation:motion2Rise .42s cubic-bezier(.17,.86,.24,1) both
+ animation:motion2Fade .42s cubic-bezier(.17,.86,.24,1) both
 }
 #app.scene-list #list .row.reply-stream-pending{visibility:hidden}
 #app.scene-list #list .row.reply-stream-row{
- animation:motion2Rise .38s cubic-bezier(.19,.8,.2,1) both
+ animation:motion2Fade .38s cubic-bezier(.19,.8,.2,1) both
 }
 /* Do not cancel an in-flight row or token animation when the IPA stops
    streaming. Only new rows receive this class, never restored history. */
 html.joaninha-native #app.scene-end #list .row.reply-stream-row{
- animation:motion2Rise .38s cubic-bezier(.19,.8,.2,1) both
+ animation:motion2Fade .38s cubic-bezier(.19,.8,.2,1) both
 }
 html.joaninha-native #app.scene-end #list .row.reply-stream-row .reply-stream-token{
  animation:reply-stream-in 250ms ease-out both
 }
 #app.scene-end #actions{
- animation:motion2Rise .42s cubic-bezier(.2,.8,.2,1) both
+ animation:motion2Fade .42s cubic-bezier(.2,.8,.2,1) both
 }
 /* 5) Cabecalho da conversa chega com uma curta transicao */
 #app:not(.scene-home) #thread-actions{
- animation:motion2Rise .38s cubic-bezier(.2,.8,.2,1) both
+ animation:motion2Fade .38s cubic-bezier(.2,.8,.2,1) both
 }
 
 
@@ -1114,7 +1098,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    </div>
    <div id="peekTabUpdates" role="tabpanel" aria-labelledby="peekTabUpdatesButton">
     <div class="peek-hint">Versão instalada</div>
-    <div id="updateVersionText" class="update-version">V168</div>
+    <div id="updateVersionText" class="update-version">V169</div>
     <div id="updateStatus" class="update-status" role="status" aria-live="polite">Verificando…</div>
     <div class="update-buttons">
      <button id="checkUpdatesBtn" type="button">Verificar</button>
@@ -1137,10 +1121,10 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   </section>
  </main>
 </div>
-<script src="./chat-test-gpt-2-diag.js?v=168"></script>
-<script src="./joaninha-list-manager.js?v=168"></script>
-<script src="./joaninha-work-config.js?v=168"></script>
-<script src="./joaninha-palavras.js?v=168"></script>
+<script src="./chat-test-gpt-2-diag.js?v=169"></script>
+<script src="./joaninha-list-manager.js?v=169"></script>
+<script src="./joaninha-work-config.js?v=169"></script>
+<script src="./joaninha-palavras.js?v=169"></script>
 <script>
 (function(){
  'use strict';
@@ -1261,7 +1245,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
    throw Error('lista offline indisponível');
   const offlineHint=navigator.onLine===false?'&offline=1':'';
-  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=168&ts='+Date.now()+offlineHint,{cache:'no-store'});
+  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=169&ts='+Date.now()+offlineHint,{cache:'no-store'});
   if(!response.ok)throw Error('lista nao disponivel');
   const raw=await response.text();
   return raw.replace(/^\uFEFF/,'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
@@ -1601,7 +1585,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(out.some(item=>item===undefined))throw Error('lista preparada incompleta');
   return {ordered:out,reservedPosition:position};
  }
- const GPT_TEST_VERSION=168;
+ const GPT_TEST_VERSION=169;
  let scene='home', keyboard=false, draft='', drawer=false, generating=false, timer=null, longTimer=null, wasLong=false;
  // The number grid owns its own input state, independent of secret keyboard typing.
  let numberGridVisible=false,gridDigits='',gridGesture=null;
@@ -1795,8 +1779,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  }
  function focusActiveTurn(){
   const target=$('bubble-row');
-  // The IPA may be compositing the entrance transform at this instant.
-  // Anchor the scroll to the final layout coordinates, not its animated rect.
+  // Anchor native scrolling to layout coordinates, independent of compositing.
   if(document.documentElement.classList.contains('joaninha-native')){
    let top=0,node=target;
    while(node&&node!==scroller){top+=node.offsetTop;node=node.offsetParent;}
@@ -1852,7 +1835,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    wordCorpusPromise=(async()=>{
     if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
      throw Error('Vocabulário offline indisponível');
-    const response=await fetch('./joaninha-palavras-ptbr.txt?v=168');
+    const response=await fetch('./joaninha-palavras-ptbr.txt?v=169');
     if(!response.ok)throw Error('Vocabulário indisponível');
     return JoaninhaWords.cleanWords(await response.text());
    })().catch(error=>{wordCorpusPromise=null;throw error;});
@@ -1883,7 +1866,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  }
  // The ordinary row geometry and text are unchanged. Only newly revealed
  // opening rows animate; the rest of the complete list is already scrollable.
- const REPLY_FADE_MS=250,REPLY_TOKEN_GAP_MS=40,REPLY_ROW_GAP_MS=110,REPLY_RISE_MS=380;
+ const REPLY_FADE_MS=250,REPLY_TOKEN_GAP_MS=40,REPLY_ROW_GAP_MS=110,REPLY_ROW_FADE_MS=380;
  function replyRowTiming(item){
   const count=(String(item).match(/\S+/g)||[]).length;
   return {next:Math.max(REPLY_ROW_GAP_MS,(count+1)*REPLY_TOKEN_GAP_MS),
@@ -1948,7 +1931,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    animateReplyRow(row,item);
    row.classList.remove('reply-stream-pending');
    openingTimer=setTimeout(index<count?emit:()=>close(true),
-    index<count?timing.next:Math.max(REPLY_RISE_MS,timing.settled));
+    index<count?timing.next:Math.max(REPLY_ROW_FADE_MS,timing.settled));
   }
   function onScroll(){
    const top=scroller.scrollTop;
