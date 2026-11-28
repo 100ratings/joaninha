@@ -1,0 +1,119 @@
+name: Build Joaninha IPA (experimental)
+
+on:
+  push:
+    branches: [ios-ipa-experiment]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify original Joaninha and native bridge
+        run: node --test tests/*.test.cjs ios/native-runtime.test.cjs
+      - name: Compile arm64 iPhone application
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/Payload/Joaninha.app/web
+          APP="$PWD/build/Payload/Joaninha.app"
+          python3 ios/package_web.py "$APP"
+          cp ios/main.m build/main.m
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=15.0 -isysroot "$SDK" -fobjc-arc -fblocks -O2 -framework UIKit -framework WebKit -framework Foundation build/main.m -o "$APP/Joaninha"
+          cat > build/LaunchScreen.storyboard <<'STORYBOARD'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="22505" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" launchScreen="YES" useTraitCollections="YES" useSafeAreas="YES" initialViewController="VC1">
+              <device id="retina6_12" orientation="portrait" appearance="dark"/>
+              <dependencies>
+                  <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="22505"/>
+                  <capability name="Safe area layout guides" minToolsVersion="9.0"/>
+              </dependencies>
+              <scenes>
+                  <scene sceneID="SC1">
+                      <objects>
+                          <viewController id="VC1" sceneMemberID="viewController">
+                              <view key="view" contentMode="scaleToFill" id="V1">
+                                  <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                                  <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                                  <color key="backgroundColor" white="0.0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                                  <viewLayoutGuide key="safeArea" id="SA1"/>
+                              </view>
+                          </viewController>
+                          <placeholder placeholderIdentifier="IBFirstResponder" id="FR1" userLabel="First Responder" sceneMemberID="firstResponder"/>
+                      </objects>
+                  </scene>
+              </scenes>
+          </document>
+          STORYBOARD
+          if ! xcrun ibtool --compile "$APP/LaunchScreen.storyboardc" --target-device iphone --minimum-deployment-target 15.0 build/LaunchScreen.storyboard; then
+            rm -rf "$APP/LaunchScreen.storyboardc"
+          fi
+          for SCALE in 2 3; do
+            SIZE=$((60*SCALE))
+            sips -z "$SIZE" "$SIZE" icon-512.png --out "$APP/AppIcon60x60@${SCALE}x.png" >/dev/null
+          done
+          python3 - "$APP" <<'PY'
+          import json, pathlib, plistlib, sys
+          app=pathlib.Path(sys.argv[1])
+          version=json.loads(pathlib.Path('index-version.json').read_text())['version']
+          info={
+            'CFBundleDevelopmentRegion':'pt_BR',
+            'CFBundleDisplayName':'Joaninha',
+            'CFBundleExecutable':'Joaninha',
+            'CFBundleIdentifier':'com.demianmax.joaninha',
+            'CFBundleInfoDictionaryVersion':'6.0',
+            'CFBundleName':'Joaninha',
+            'CFBundlePackageType':'APPL',
+            'CFBundleShortVersionString':'1.0.'+str(version),
+            'CFBundleVersion':str(version),
+            'CFBundleSupportedPlatforms':['iPhoneOS'],
+            'MinimumOSVersion':'15.0',
+            'LSRequiresIPhoneOS':True,
+            'UIDeviceFamily':[1],
+            'UIRequiredDeviceCapabilities':['arm64'],
+            'UIViewControllerBasedStatusBarAppearance':True,
+            'UISupportedInterfaceOrientations':['UIInterfaceOrientationPortrait','UIInterfaceOrientationLandscapeLeft','UIInterfaceOrientationLandscapeRight'],
+            'CFBundleIcons':{'CFBundlePrimaryIcon':{'CFBundleIconFiles':['AppIcon60x60'],'UIPrerenderedIcon':False}},
+          }
+          if (app/'LaunchScreen.storyboardc').exists():
+            info['UILaunchStoryboardName']='LaunchScreen'
+          else:
+            info['UILaunchScreen']={}
+          (app/'Info.plist').write_bytes(plistlib.dumps(info))
+          PY
+          codesign --force --sign - --timestamp=none "$APP"
+          codesign --verify --strict "$APP"
+          file "$APP/Joaninha"
+          xcrun vtool -show-build "$APP/Joaninha"
+          (cd build && /usr/bin/zip -q -r Joaninha.ipa Payload)
+          unzip -t build/Joaninha.ipa
+          python3 - <<'PY'
+          import zipfile, plistlib, pathlib, json
+          with zipfile.ZipFile('build/Joaninha.ipa') as z:
+            root='Payload/Joaninha.app/'
+            p=plistlib.loads(z.read(root+'Info.plist'))
+            assert p['CFBundleExecutable']=='Joaninha'
+            assert p['CFBundleIdentifier']=='com.demianmax.joaninha'
+            assert p['CFBundleDisplayName']=='Joaninha'
+            assert p['CFBundleVersion']==str(json.loads(pathlib.Path('index-version.json').read_text())['version'])
+            assert z.read(root+'NativeBridge.js')==pathlib.Path('ios/NativeBridge.js').read_bytes()
+            assert z.read(root+'Joaninha')[:4] == b'\xcf\xfa\xed\xfe'
+            web=pathlib.Path('build/Payload/Joaninha.app/web')
+            for f in web.rglob('*'):
+              if f.is_file(): assert z.read(root+'web/'+str(f.relative_to(web)))==f.read_bytes()
+            assert b'window.__joaninhaNativeWorker' in z.read(root+'web/index.html')
+          print('Verified native ARM64 executable and complete Joaninha offline package.')
+          PY
+      - name: Upload IPA for sideloading
+        uses: actions/upload-artifact@v4
+        with:
+          name: Joaninha-IPA
+          path: build/Joaninha.ipa
+          if-no-files-found: error
+          retention-days: 7
