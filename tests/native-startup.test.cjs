@@ -80,3 +80,36 @@ test('temporary chat SVG does not fade on initial render, but still fades on mod
  assert(classes.has('temp-chat-motion-ready'));
  assert(!classes.has('temporary-chat'));
 });
+test('IPA message animation moves to its resting position once, without overshoot; PWA animation stays unchanged',()=>{
+ assert.match(script,/if\(!window\.__joaninhaNativeWorker\)return;\s*const root=document\.documentElement;\s*root\.classList\.add\('joaninha-native'\)/);
+ assert.match(html,/@keyframes nativeMessageEntry\{\s*0%\{opacity:0;transform:translate3d\(0,24px,0\) scale\(\.94\)\}\s*100%\{opacity:1;transform:translate3d\(0,0,0\) scale\(1\)\}\s*\}/);
+ assert.match(html,/#app\.scene-thinking #bubble-row\{\s*animation:motion2Bubble \.52s cubic-bezier\(\.2,\.84,\.2,1\) both\s*\}/);
+ assert.match(html,/html\.joaninha-native #app\.scene-thinking #bubble-row\{\s*animation-name:nativeMessageEntry\s*\}/);
+});
+test('native scroll anchor ignores the entering message transform and uses actual portrait or landscape padding',()=>{
+ const fn=html.match(/ function focusActiveTurn\(\)\{[\s\S]*?\n \}/)[0];
+ for(const padding of [106,73]){
+  const scroller={scrollTop:99,getBoundingClientRect:()=>{throw Error('animated rect must not be used')}};
+  // Simulate a nested offset parent and an existing 530px conversation history.
+  const inner={offsetTop:0,offsetParent:scroller};
+  const target={offsetTop:530+padding,offsetParent:inner,getBoundingClientRect:()=>{throw Error('animated rect must not be used')}};
+  vm.runInNewContext(fn+';focusActiveTurn();',{
+   scroller,$:id=>id==='bubble-row'?target:inner,
+   document:{documentElement:{classList:{contains:c=>c==='joaninha-native'}}},
+   getComputedStyle:()=>({paddingTop:padding+'px'})
+  });
+  assert.equal(scroller.scrollTop,530);
+ }
+ // The usual PWA calculation remains the previous one.
+ const scroller={scrollTop:20,getBoundingClientRect:()=>({top:10})};
+ vm.runInNewContext(fn+';focusActiveTurn();',{
+  scroller,$:()=>({getBoundingClientRect:()=>({top:150})}),
+  document:{documentElement:{classList:{contains:()=>false}}}
+ });
+ assert.equal(scroller.scrollTop,54);
+});
+test('streamed native rows and tokens keep their existing animations through completion, without animating restored history',()=>{
+ assert.match(html,/html\.joaninha-native #app\.scene-end #list \.row\.reply-stream-row\{\s*animation:motion2Rise \.38s cubic-bezier\(\.19,\.8,\.2,1\) both\s*\}/);
+ assert.match(html,/html\.joaninha-native #app\.scene-end #list \.row\.reply-stream-row \.reply-stream-token\{\s*animation:reply-stream-in 250ms ease-out both\s*\}/);
+ assert.match(html,/if\(animate\)\{\s*row\.classList\.add\('reply-stream-row'\);\s*number\.classList\.add\('reply-stream-token'\);/);
+});

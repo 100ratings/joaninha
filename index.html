@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ChatGPT">
-<link rel="manifest" href="./manifest.webmanifest?v=165">
-<link rel="apple-touch-icon" href="./icon-192.png?v=165">
+<link rel="manifest" href="./manifest.webmanifest?v=166">
+<link rel="apple-touch-icon" href="./icon-192.png?v=166">
 <title>ChatGPT</title>
 <script>
 /* Restore the chosen appearance before the first paint. */
@@ -453,6 +453,12 @@ html[data-theme="light"] #numberGridOverlay .number-grid-cell{border-color:rgba(
   75%{opacity:1;transform:translate3d(0,-2px,0) scale(1.005)}
   100%{opacity:1;transform:translate3d(0,0,0) scale(1)}
 }
+/* V166: the IPA keeps the message entrance, but never passes its resting
+   position. The existing Safari/PWA motion remains unchanged. */
+@keyframes nativeMessageEntry{
+  0%{opacity:0;transform:translate3d(0,24px,0) scale(.94)}
+  100%{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
 @keyframes motion2Rise{
   0%{opacity:0;transform:translate3d(0,25px,0)}
   100%{opacity:1;transform:translate3d(0,0,0)}
@@ -506,6 +512,9 @@ html[data-theme="light"] #numberGridOverlay .number-grid-cell{border-color:rgba(
 #app.scene-thinking #bubble-row{
  animation:motion2Bubble .52s cubic-bezier(.2,.84,.2,1) both
 }
+html.joaninha-native #app.scene-thinking #bubble-row{
+ animation-name:nativeMessageEntry
+}
 #app.scene-thinking #thinking{
  animation:motion2Rise .45s .13s cubic-bezier(.2,.8,.2,1) both
 }
@@ -515,6 +524,14 @@ html[data-theme="light"] #numberGridOverlay .number-grid-cell{border-color:rgba(
 }
 #app.scene-list #list .row{
  animation:motion2Rise .38s cubic-bezier(.19,.8,.2,1) both
+}
+/* Do not cancel an in-flight row or token animation when the IPA stops
+   streaming. Only new rows receive this class, never restored history. */
+html.joaninha-native #app.scene-end #list .row.reply-stream-row{
+ animation:motion2Rise .38s cubic-bezier(.19,.8,.2,1) both
+}
+html.joaninha-native #app.scene-end #list .row.reply-stream-row .reply-stream-token{
+ animation:reply-stream-in 250ms ease-out both
 }
 #app.scene-end #actions{
  animation:motion2Rise .42s cubic-bezier(.2,.8,.2,1) both
@@ -833,6 +850,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
 (function(){
  if(!window.__joaninhaNativeWorker)return;
  const root=document.documentElement;
+ root.classList.add('joaninha-native');
  const pending='native-layout-pending';
  root.classList.add(pending);
  document.addEventListener('DOMContentLoaded',function(){
@@ -1091,7 +1109,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    </div>
    <div id="peekTabUpdates" role="tabpanel" aria-labelledby="peekTabUpdatesButton">
     <div class="peek-hint">Versão instalada</div>
-    <div id="updateVersionText" class="update-version">V165</div>
+    <div id="updateVersionText" class="update-version">V166</div>
     <div id="updateStatus" class="update-status" role="status" aria-live="polite">Verificando…</div>
     <div class="update-buttons">
      <button id="checkUpdatesBtn" type="button">Verificar</button>
@@ -1114,10 +1132,10 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   </section>
  </main>
 </div>
-<script src="./chat-test-gpt-2-diag.js?v=165"></script>
-<script src="./joaninha-list-manager.js?v=165"></script>
-<script src="./joaninha-work-config.js?v=165"></script>
-<script src="./joaninha-palavras.js?v=165"></script>
+<script src="./chat-test-gpt-2-diag.js?v=166"></script>
+<script src="./joaninha-list-manager.js?v=166"></script>
+<script src="./joaninha-work-config.js?v=166"></script>
+<script src="./joaninha-palavras.js?v=166"></script>
 <script>
 (function(){
  'use strict';
@@ -1238,7 +1256,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
    throw Error('lista offline indisponível');
   const offlineHint=navigator.onLine===false?'&offline=1':'';
-  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=165&ts='+Date.now()+offlineHint,{cache:'no-store'});
+  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=166&ts='+Date.now()+offlineHint,{cache:'no-store'});
   if(!response.ok)throw Error('lista nao disponivel');
   const raw=await response.text();
   return raw.replace(/^\uFEFF/,'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
@@ -1578,7 +1596,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(out.some(item=>item===undefined))throw Error('lista preparada incompleta');
   return {ordered:out,reservedPosition:position};
  }
- const GPT_TEST_VERSION=165;
+ const GPT_TEST_VERSION=166;
  let scene='home', keyboard=false, draft='', drawer=false, generating=false, timer=null, longTimer=null, wasLong=false;
  // The number grid owns its own input state, independent of secret keyboard typing.
  let numberGridVisible=false,gridDigits='',gridGesture=null;
@@ -1737,6 +1755,17 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  }
  function focusActiveTurn(){
   const target=$('bubble-row');
+  // The IPA may be compositing the entrance transform at this instant.
+  // Anchor the scroll to the final layout coordinates, not its animated rect.
+  if(document.documentElement.classList.contains('joaninha-native')){
+   let top=0,node=target;
+   while(node&&node!==scroller){top+=node.offsetTop;node=node.offsetParent;}
+   if(node===scroller){
+    const padding=parseFloat(getComputedStyle($('thread-inner')).paddingTop)||0;
+    scroller.scrollTop=Math.max(0,top-padding);
+    return;
+   }
+  }
   const scrollRect=scroller.getBoundingClientRect();
   const targetRect=target.getBoundingClientRect();
   scroller.scrollTop=Math.max(0,scroller.scrollTop+targetRect.top-scrollRect.top-106);
@@ -1783,7 +1812,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    wordCorpusPromise=(async()=>{
     if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
      throw Error('Vocabulário offline indisponível');
-    const response=await fetch('./joaninha-palavras-ptbr.txt?v=165');
+    const response=await fetch('./joaninha-palavras-ptbr.txt?v=166');
     if(!response.ok)throw Error('Vocabulário indisponível');
     return JoaninhaWords.cleanWords(await response.text());
    })().catch(error=>{wordCorpusPromise=null;throw error;});
@@ -1821,6 +1850,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   number.textContent=String(index+1)+'.';
   const word=document.createElement('span');word.className='word';
   if(animate){
+   row.classList.add('reply-stream-row');
    number.classList.add('reply-stream-token');
    let token=0;
    for(const part of String(item).split(/(\s+)/)){
