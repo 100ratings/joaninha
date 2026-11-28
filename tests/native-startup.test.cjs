@@ -111,5 +111,5 @@ test('native scroll anchor ignores the entering message transform and uses actua
 test('streamed native rows and tokens keep their existing animations through completion, without animating restored history',()=>{
  assert.match(html,/html\.joaninha-native #app\.scene-end #list \.row\.reply-stream-row\{\s*animation:motion2Rise \.38s cubic-bezier\(\.19,\.8,\.2,1\) both\s*\}/);
  assert.match(html,/html\.joaninha-native #app\.scene-end #list \.row\.reply-stream-row \.reply-stream-token\{\s*animation:reply-stream-in 250ms ease-out both\s*\}/);
- assert.match(html,/if\(animate\)\{\s*row\.classList\.add\('reply-stream-row'\);\s*number\.classList\.add\('reply-stream-token'\);/);
+ assert.match(html,/function animateReplyRow\(row,item\)\{\s*const \[number,word\]=row\.children;\s*row\.classList\.add\('reply-stream-row'\);\s*number\.classList\.add\('reply-stream-token'\);/);
 });
