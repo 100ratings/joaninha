@@ -54,24 +54,21 @@ jobs:
           if ! xcrun ibtool --compile "$APP/LaunchScreen.storyboardc" --target-device iphone --minimum-deployment-target 15.0 build/LaunchScreen.storyboard; then
             rm -rf "$APP/LaunchScreen.storyboardc"
           fi
-          for SCALE in 2 3; do
-            SIZE=$((60*SCALE))
-            sips -z "$SIZE" "$SIZE" icon-512.png --out "$APP/AppIcon60x60@${SCALE}x.png" >/dev/null
-          done
+          cp ios/AppIcon60x60@2x.png ios/AppIcon60x60@3x.png "$APP/"
           python3 - "$APP" <<'PY'
           import json, pathlib, plistlib, sys
           app=pathlib.Path(sys.argv[1])
           version=json.loads(pathlib.Path('index-version.json').read_text())['version']
           info={
             'CFBundleDevelopmentRegion':'pt_BR',
-            'CFBundleDisplayName':'Joaninha',
+            'CFBundleDisplayName':'ChɑtGPT',
             'CFBundleExecutable':'Joaninha',
             'CFBundleIdentifier':'com.demianmax.joaninha',
             'CFBundleInfoDictionaryVersion':'6.0',
-            'CFBundleName':'Joaninha',
+            'CFBundleName':'ChɑtGPT',
             'CFBundlePackageType':'APPL',
             'CFBundleShortVersionString':'1.0.'+str(version),
-            'CFBundleVersion':str(version),
+            'CFBundleVersion':str(version)+'.1',
             'CFBundleSupportedPlatforms':['iPhoneOS'],
             'MinimumOSVersion':'15.0',
             'LSRequiresIPhoneOS':True,
@@ -91,17 +88,21 @@ jobs:
           codesign --verify --strict "$APP"
           file "$APP/Joaninha"
           xcrun vtool -show-build "$APP/Joaninha"
-          (cd build && /usr/bin/zip -q -r Joaninha.ipa Payload)
-          unzip -t build/Joaninha.ipa
+          (cd build && /usr/bin/zip -q -r ChatGPT-Joaninha.ipa Payload)
+          unzip -t build/ChatGPT-Joaninha.ipa
           python3 - <<'PY'
           import zipfile, plistlib, pathlib, json
-          with zipfile.ZipFile('build/Joaninha.ipa') as z:
+          with zipfile.ZipFile('build/ChatGPT-Joaninha.ipa') as z:
             root='Payload/Joaninha.app/'
             p=plistlib.loads(z.read(root+'Info.plist'))
             assert p['CFBundleExecutable']=='Joaninha'
             assert p['CFBundleIdentifier']=='com.demianmax.joaninha'
-            assert p['CFBundleDisplayName']=='Joaninha'
-            assert p['CFBundleVersion']==str(json.loads(pathlib.Path('index-version.json').read_text())['version'])
+            assert p['CFBundleDisplayName']=='ChɑtGPT'
+            assert p['CFBundleName']=='ChɑtGPT'
+            for scale in [2,3]:
+              filename=f'AppIcon60x60@{scale}x.png'
+              assert z.read(root+filename)==pathlib.Path('ios',filename).read_bytes()
+            assert p['CFBundleVersion']==str(json.loads(pathlib.Path('index-version.json').read_text())['version'])+'.1'
             assert z.read(root+'NativeBridge.js')==pathlib.Path('ios/NativeBridge.js').read_bytes()
             assert z.read(root+'Joaninha')[:4] == b'\xcf\xfa\xed\xfe'
             web=pathlib.Path('build/Payload/Joaninha.app/web')
@@ -113,7 +114,7 @@ jobs:
       - name: Upload IPA for sideloading
         uses: actions/upload-artifact@v4
         with:
-          name: Joaninha-IPA
-          path: build/Joaninha.ipa
+          name: ChatGPT-Joaninha-IPA
+          path: build/ChatGPT-Joaninha.ipa
           if-no-files-found: error
           retention-days: 7
