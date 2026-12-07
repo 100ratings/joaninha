@@ -12,6 +12,7 @@ typedef void (*RegisterHandler)(id, SEL, id<WKScriptMessageHandlerWithReply>, WK
 static RuntimeHandler PreviousRuntime;
 static RegisterHandler PreviousRegister;
 static CHHapticEngine *Engine;
+static id<CHHapticPatternPlayer> LastPlayer;
 static BOOL EngineRunning;
 static UIImpactFeedbackGenerator *Impact;
 static NSTimeInterval LastPulse;
@@ -53,7 +54,11 @@ static NSString *PlayStep(void) {
                parameters:@[intensity, sharpness] relativeTime:0];
         CHHapticPattern *pattern = [[CHHapticPattern alloc] initWithEvents:@[event] parameters:@[] error:&error];
         id<CHHapticPatternPlayer> player = pattern ? [Engine createPlayerWithPattern:pattern error:&error] : nil;
-        if (player && [player startAtTime:CHHapticTimeImmediate error:&error]) return @"coreHaptics";
+        if (player) {
+            LastPlayer = player;
+            if ([player startAtTime:CHHapticTimeImmediate error:&error]) return @"coreHaptics";
+            LastPlayer = nil;
+        }
         EngineRunning = NO;
     }
     if (!Impact) Impact = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium];
@@ -170,7 +175,7 @@ __attribute__((constructor)) static void Begin(void) {
             object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) { FindExistingWebView(); }];
         [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationWillResignActiveNotification
             object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) {
-                Impact=nil; LastPulse=0; EngineRunning=NO; [Engine stopWithCompletionHandler:nil];
+                Impact=nil; LastPulse=0; LastPlayer=nil; EngineRunning=NO; [Engine stopWithCompletionHandler:nil];
             }];
         // Fallback in case the root view controller is attached after launch.
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW,500*NSEC_PER_MSEC),dispatch_get_main_queue(),^{FindExistingWebView();});
