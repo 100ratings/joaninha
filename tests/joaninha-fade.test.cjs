@@ -23,12 +23,13 @@ class Element {
  addEventListener(type,fn){if(!this.handlers.has(type))this.handlers.set(type,new Set());this.handlers.get(type).add(fn);}
  removeEventListener(type,fn){this.handlers.get(type)?.delete(fn);}
  emit(type,event){for(const fn of [...(this.handlers.get(type)||[])])fn(event);}
- querySelector(selector){return selector==='.word'?this.children[1]:selector==='.joaninha-emoji'?this.children.find(n=>n.classList?.contains('joaninha-emoji'))??null:null;}
+ querySelector(selector){return selector==='.word'?this.children[1]:selector==='.joaninha-emoji'?this.children.find(n=>n.classList?.contains('joaninha-emoji'))??null:selector==='.joaninha-emoji-body'?this.children.find(n=>n.classList?.contains('joaninha-emoji-body'))??null:null;}
 }
-function setup({position=98,category='animais',forced=true,item='Joaninha 🐞',marker=true,allowed=true,scene='end',vibration=null}={}){
+function setup({position=98,category='animais',forced=true,item='Joaninha 🐞',marker=true,allowed=true,scene='end',vibration=null,native=false}={}){
  let now=0,seq=0;const timers=new Map(),frames=new Map();
  const window=new Element(),document=new Element();
- const vibrationCalls=[];
+ const vibrationCalls=[],nativeCalls=[];
+ if(native)window.__joaninhaNativeHaptic=action=>nativeCalls.push(action);
  if(vibration!==null)window.navigator={vibrate:pattern=>{vibrationCalls.push(pattern);if(vibration==='throw')throw Error('unavailable');return vibration;}};
  document.hidden=false;document.body=new Element();document.createElement=()=>new Element();document.createTextNode=text=>({textContent:text});
  window.visualViewport=new Element();window.visualViewport.offsetTop=0;window.visualViewport.height=800;window.visualViewport.offsetLeft=0;window.visualViewport.width=428;
@@ -62,7 +63,7 @@ function setup({position=98,category='animais',forced=true,item='Joaninha 🐞',
   delete target.children[old-1].dataset.forceIndex;target.children[next-1].dataset.forceIndex=String(next);
   active.forcePosition=next;active.gridApplied=true;sync();
  };
- return {active,target,context,scroller,window,document,timers,frames,tick,flush,place,scroll,word,emoji,faded,sync,move,vibrationCalls,
+ return {active,target,context,scroller,window,document,timers,frames,tick,flush,place,scroll,word,emoji,faded,sync,move,vibrationCalls,nativeCalls,
   stop:()=>context.stopJoaninhaFade(), controller:()=>context.controller()};
 }
 test('only actual primary ladybug force in original animais catalog is eligible',()=>{
@@ -185,4 +186,30 @@ test('physical vibration is optional, short, only during the eligible walk and c
  }
  const wrong=setup({vibration:true,item:'Gato 🐱'});wrong.place(98,200);wrong.sync();wrong.tick(10000);
  assert.equal(wrong.vibrationCalls.length,0);
+});
+
+test('IPA native pulses are driven by visual step events, not a separate timer',()=>{
+ const f=setup({native:true,vibration:true});f.place(98,200);f.sync();
+ f.emoji(98).bounds={top:200,bottom:221,left:130,right:151,width:21,height:21};
+ f.tick(4999);assert.deepEqual(f.nativeCalls,[]);f.tick(1);
+ assert.deepEqual(f.nativeCalls,['prepare']);assert.deepEqual(f.vibrationCalls,[]);
+ const e=f.emoji(98),body=e.children[0];
+ const step=()=>body.emit('animationiteration',{target:body,animationName:'joaninhaSteps'});
+ f.tick(1000);assert.deepEqual(f.nativeCalls,['prepare']);
+ step();step();step();assert.deepEqual(f.nativeCalls,['prepare','step','step']);
+ body.emit('animationiteration',{target:body,animationName:'unrelated'});
+ e.bounds={top:900,bottom:921,left:130,right:151,width:21,height:21};step();step();
+ assert.deepEqual(f.nativeCalls,['prepare','step','step']);
+ e.bounds={top:200,bottom:221,left:130,right:151,width:21,height:21};f.document.hidden=true;step();
+ assert.deepEqual(f.nativeCalls,['prepare','step','step']);
+ f.document.hidden=false;e.emit('animationend',{target:e,animationName:'joaninhaWalk'});
+ assert.deepEqual(f.nativeCalls,['prepare','step','step','stop']);step();
+ assert.deepEqual(f.nativeCalls,['prepare','step','step','stop']);
+});
+test('native step listeners are removed on cancellation and not registered for other animals',()=>{
+ const f=setup({native:true});f.place(98,200);f.sync();f.tick(5000);const body=f.emoji(98).children[0];
+ f.stop();assert.deepEqual(f.nativeCalls,['prepare','stop']);
+ assert.equal(body.handlers.get('animationiteration').size,0);
+ const other=setup({native:true,item:'Gato 🐱'});other.place(98,200);other.sync();other.tick(10000);
+ assert.deepEqual(other.nativeCalls,[]);
 });
