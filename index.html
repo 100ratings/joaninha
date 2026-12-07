@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ChatGPT">
-<link rel="manifest" href="./manifest.webmanifest?v=178">
-<link rel="apple-touch-icon" href="./icon-192.png?v=178">
+<link rel="manifest" href="./manifest.webmanifest?v=179">
+<link rel="apple-touch-icon" href="./icon-192.png?v=179">
 <title>ChatGPT</title>
 <script>
 /* Restore the chosen appearance before the first paint. */
@@ -201,12 +201,32 @@ border-radius:10px;background:rgba(29,29,32,.84);color:#a9a9af;font-size:10.5px}
 #list .row + .row,.archived-list .row + .row{margin-top:var(--list-item-spacing,0px)}
 #list .number,.archived-list .number{width:calc(42px + var(--answer-number-extra,0px));margin-left:-20px;text-align:right;font-variant-numeric:tabular-nums;font-feature-settings:"tnum";white-space:nowrap}
 #list .word,.archived-list .word{min-width:0}
-/* V178: the emoji is its own layer, rendered from the start. Explicit
-   keyframes guarantee a complete two-second fade without hiding the name. */
-#list .word .joaninha-emoji{display:inline-block;opacity:1;will-change:opacity}
-@keyframes joaninhaEmojiDisappear{from{opacity:1}to{opacity:0}}
-#list .word .joaninha-emoji.joaninha-fading{opacity:0;animation:joaninhaEmojiDisappear 2s ease-in-out both}
-#list .word .joaninha-emoji.joaninha-vanished,.archived-list .word .joaninha-emoji.joaninha-fading,.archived-list .word .joaninha-emoji.joaninha-vanished{opacity:0;animation:none}
+/* V179: walk the native ladybug emoji out of the visible right edge.
+   Its containing inline box, the name, and the number never move. */
+#list .word .joaninha-emoji,.archived-list .word .joaninha-emoji{display:inline-block}
+#list .word .joaninha-emoji-body{display:inline-block;transform-origin:center}
+#list .word .joaninha-emoji.joaninha-walking{will-change:transform;pointer-events:none;animation:joaninhaWalk var(--joaninha-duration,3.4s) linear both}
+#list .word .joaninha-walking .joaninha-emoji-body{animation:joaninhaTurn .26s ease-out both,joaninhaSteps .19s .26s ease-in-out infinite}
+@keyframes joaninhaWalk{
+ 0%,7%{transform:translate3d(0,0,0);visibility:visible}
+ 14%{transform:translate3d(calc(var(--joaninha-distance) * .025),-1px,0)}
+ 24%{transform:translate3d(calc(var(--joaninha-distance) * .12),1px,0)}
+ 36%{transform:translate3d(calc(var(--joaninha-distance) * .25),-2px,0)}
+ 43%{transform:translate3d(calc(var(--joaninha-distance) * .33),0,0)}
+ 46%{transform:translate3d(calc(var(--joaninha-distance) * .34),0,0)}
+ 60%{transform:translate3d(calc(var(--joaninha-distance) * .52),-2px,0)}
+ 77%{transform:translate3d(calc(var(--joaninha-distance) * .74),1px,0)}
+ 99.9%{transform:translate3d(var(--joaninha-distance),0,0);visibility:visible}
+ 100%{transform:translate3d(var(--joaninha-distance),0,0);visibility:hidden}
+}
+@keyframes joaninhaTurn{from{transform:rotate(0)}to{transform:rotate(55deg)}}
+@keyframes joaninhaSteps{
+ 0%,100%{transform:translateY(0) rotate(55deg)}
+ 25%{transform:translateY(-1px) rotate(61deg)}
+ 50%{transform:translateY(0) rotate(55deg)}
+ 75%{transform:translateY(1px) rotate(49deg)}
+}
+#list .word .joaninha-emoji.joaninha-vanished,.archived-list .word .joaninha-emoji.joaninha-walking,.archived-list .word .joaninha-emoji.joaninha-vanished{visibility:hidden;animation:none}
 /* V163: animate new text only, with no geometry or layout changes. */
 @keyframes reply-stream-in{from{opacity:0}to{opacity:1}}
 #app.scene-list #list .row.reply-stream-row .reply-stream-token,
@@ -1152,7 +1172,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    </div>
    <div id="peekTabUpdates" role="tabpanel" aria-labelledby="peekTabUpdatesButton">
     <div class="peek-hint">Versão instalada</div>
-    <div id="updateVersionText" class="update-version">V178</div>
+    <div id="updateVersionText" class="update-version">V179</div>
     <div id="updateStatus" class="update-status" role="status" aria-live="polite">Verificando…</div>
     <div class="update-buttons">
      <button id="checkUpdatesBtn" type="button">Verificar</button>
@@ -1194,10 +1214,10 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   </section>
  </main>
 </div>
-<script src="./chat-test-gpt-2-diag.js?v=178"></script>
-<script src="./joaninha-list-manager.js?v=178"></script>
-<script src="./joaninha-work-config.js?v=178"></script>
-<script src="./joaninha-palavras.js?v=178"></script>
+<script src="./chat-test-gpt-2-diag.js?v=179"></script>
+<script src="./joaninha-list-manager.js?v=179"></script>
+<script src="./joaninha-work-config.js?v=179"></script>
+<script src="./joaninha-palavras.js?v=179"></script>
 <script>
 (function(){
  'use strict';
@@ -1513,7 +1533,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
    throw Error('lista offline indisponível');
   const offlineHint=navigator.onLine===false?'&offline=1':'';
-  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=178&ts='+Date.now()+offlineHint,{cache:'no-store'});
+  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=179&ts='+Date.now()+offlineHint,{cache:'no-store'});
   if(!response.ok)throw Error('lista nao disponivel');
   const raw=await response.text();
   return raw.replace(/^\uFEFF/,'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
@@ -1853,7 +1873,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(out.some(item=>item===undefined))throw Error('lista preparada incompleta');
   return {ordered:out,reservedPosition:position};
  }
- const GPT_TEST_VERSION=178;
+ const GPT_TEST_VERSION=179;
  let scene='home', keyboard=false, draft='', drawer=false, generating=false, timer=null, longTimer=null, wasLong=false;
  // The number grid owns its own input state, independent of secret keyboard typing.
  let numberGridVisible=false,gridDigits='',gridGesture=null;
@@ -2063,8 +2083,8 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  }
  // Cancel only superseded requests, never alter an active keyboard
  let replyToken=0,activeGridList=null,activeWordList=null,openingWordList=null,openingReplyList=null,wordCorpusPromise=null;
- // V178: independent, one-shot emoji-only effect for the original animals catalog.
- // No polling, no other list changes, no scroll-position or visible text changes.
+ // V179: independent, one-shot emoji walk for the original animals catalog.
+ // No background polling or other list changes, no scroll-position or text changes.
  let joaninhaFade=null;
  function findJoaninhaFadeTarget(active,target){
   if(!active||active.category!=='animais'||!active.gridApplied||
@@ -2085,15 +2105,17 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(!parts)return null;
   const emoji=document.createElement('span');
   emoji.className='joaninha-emoji';
-  emoji.textContent=parts[2];
-  // Preserve the exact original text and whitespace, including copy/history.
-  // Only the emoji becomes a separately rendered opacity layer.
+  const body=document.createElement('span');
+  body.className='joaninha-emoji-body';body.textContent=parts[2];
+  emoji.appendChild(body);
+  // Preserve the exact text and whitespace, including copy/history.
+  // The two inline layers separate translation from the tiny body steps.
   word.replaceChildren(document.createTextNode(parts[1]),emoji);
   return emoji;
  }
  function mountJoaninhaFade({active,target,scroller,header,composer,allowed}){
   const DELAY_MS=5000;
-  let timer=null,frame=null,disposed=false,triggered=false,markedEmoji=null,watching=false;
+  let timer=null,frame=null,disposed=false,triggered=false,markedEmoji=null,watching=false,countedRow=null;
   const viewport=window.visualViewport;
   function visible(row){
    const bounds=row.getBoundingClientRect(),scrollBounds=scroller.getBoundingClientRect();
@@ -2110,42 +2132,77 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    for(const [el,type] of bindings)el.removeEventListener(type,schedule);
    if(frame!==null){cancelAnimationFrame(frame);frame=null;}
   }
+  function resetCountdown(){
+   if(timer!==null){clearTimeout(timer);timer=null;}
+   countedRow=null;
+  }
+  function finishWalk(event){
+   if(event.target!==markedEmoji||event.animationName!=='joaninhaWalk')return;
+   // Keep the original inline footprint, but release the animated layer.
+   markedEmoji.classList.add('joaninha-vanished');
+   markedEmoji.classList.remove('joaninha-walking');
+   markedEmoji.removeEventListener('animationend',finishWalk);
+   markedEmoji.style.removeProperty('--joaninha-distance');
+   markedEmoji.style.removeProperty('--joaninha-duration');
+  }
   function mark(emoji,instant=false){
    if(markedEmoji===emoji)return;
-   // If the secret Grid moves the force, never fade any other animal or its emoji.
-   if(markedEmoji)markedEmoji.classList.remove('joaninha-fading','joaninha-vanished');
+   // A later Grid move never hides another animal or replays the effect.
+   if(markedEmoji){
+    markedEmoji.removeEventListener('animationend',finishWalk);
+    markedEmoji.classList.remove('joaninha-walking','joaninha-vanished');
+    markedEmoji.style.removeProperty('--joaninha-distance');
+    markedEmoji.style.removeProperty('--joaninha-duration');
+   }
    markedEmoji=emoji;
-   if(emoji)emoji.classList.add(instant?'joaninha-vanished':'joaninha-fading');
+   if(!emoji)return;
+   if(instant){emoji.classList.add('joaninha-vanished');return;}
+   const bounds=emoji.getBoundingClientRect(),scrollBounds=scroller.getBoundingClientRect();
+   const right=Math.min(scrollBounds.right,viewport?viewport.offsetLeft+viewport.width:scrollBounds.right);
+   const distance=Math.max(24,Math.ceil(right-bounds.left+16));
+   // Walk to the real screen edge with a proportionate duration (phone ~3s).
+   const duration=Math.max(2800,Math.min(6500,850+distance*8));
+   emoji.style.setProperty('--joaninha-distance',distance+'px');
+   emoji.style.setProperty('--joaninha-duration',duration+'ms');
+   emoji.addEventListener('animationend',finishWalk);
+   emoji.classList.add('joaninha-walking');
   }
   function check(){
    frame=null;
-   if(disposed||timer!==null||triggered||!allowed())return;
+   if(disposed||triggered)return;
    const candidate=findJoaninhaFadeTarget(active,target);
-   if(!candidate||!visible(candidate.row))return;
-   // First fully visible frame starts the only timer, even during a swipe.
-   // Later scrolling cannot cancel or restart it.
-   stopWatching();
+   if(!allowed()||!candidate||!visible(candidate.row)){resetCountdown();return;}
+   if(timer!==null&&countedRow===candidate.row){schedule();return;}
+   resetCountdown();countedRow=candidate.row;
+   // The countdown must be five consecutive seconds of real visibility.
+   // A scroll that keeps the row in view does not reset it.
    timer=setTimeout(()=>{
     timer=null;
-    if(disposed)return;
-    triggered=true;
     const current=findJoaninhaFadeTarget(active,target);
-    if(current)mark(prepareJoaninhaEmoji(current.word));
+    if(disposed||!allowed()||!current||current.row!==countedRow||!visible(current.row)){
+     resetCountdown();schedule();return;
+    }
+    countedRow=null;triggered=true;stopWatching();
+    mark(prepareJoaninhaEmoji(current.word));
    },DELAY_MS);
+   // Check each painted frame only during this candidate's 5s countdown.
+   // This also detects layout changes without a scroll event.
+   schedule();
   }
   function schedule(){
-   if(!disposed&&!triggered&&timer===null&&frame===null)
-    frame=requestAnimationFrame(check);
+   if(disposed||triggered)return;
+   // Backgrounding can suspend animation frames; cancel synchronously.
+   if(!allowed()){resetCountdown();return;}
+   if(frame===null)frame=requestAnimationFrame(check);
   }
   function sync(){
    if(disposed)return;
    const current=findJoaninhaFadeTarget(active,target);
-   // Prepare the actual span immediately after the list is rendered, never
-   // wait until the animation deadline to create the emoji layer.
    const emoji=prepareJoaninhaEmoji(current?.word);
    if(triggered){
     mark(emoji,true);
-   }else if(timer===null){
+   }else{
+    if(timer!==null&&countedRow!==current?.row)resetCountdown();
     if(!watching){
      watching=true;
      for(const [el,type] of bindings)el.addEventListener(type,schedule,{passive:true});
@@ -2154,8 +2211,8 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    }
   }
   return {active,sync,dispose(){
-   disposed=true;stopWatching();
-   if(timer!==null){clearTimeout(timer);timer=null;}
+   disposed=true;stopWatching();resetCountdown();
+   if(markedEmoji)markedEmoji.removeEventListener('animationend',finishWalk);
   }};
  }
  function stopJoaninhaFade(){
@@ -2191,7 +2248,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    wordCorpusPromise=(async()=>{
     if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
      throw Error('Vocabulário offline indisponível');
-    const response=await fetch('./joaninha-palavras-ptbr.txt?v=178');
+    const response=await fetch('./joaninha-palavras-ptbr.txt?v=179');
     if(!response.ok)throw Error('Vocabulário indisponível');
     return JoaninhaWords.cleanWords(await response.text());
    })().catch(error=>{wordCorpusPromise=null;throw error;});
