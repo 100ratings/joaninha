@@ -29,7 +29,7 @@ static BOOL PrepareEngine(void) {
         Engine = [[CHHapticEngine alloc] initAndReturnError:&error];
         if (!Engine) return NO;
         Engine.playsHapticsOnly = YES;
-        Engine.isAutoShutdownEnabled = YES;
+        Engine.autoShutdownEnabled = YES;
         Engine.stoppedHandler = ^(__unused CHHapticEngineStoppedReason reason) {
             dispatch_async(dispatch_get_main_queue(), ^{ EngineRunning = NO; });
         };
@@ -67,7 +67,7 @@ static NSString *PlayStep(void) {
     return @"impact";
 }
 
-static void Handle(WKScriptMessage *message,HapticReply reply) {
+static void HandleJoaninhaHaptic(WKScriptMessage *message,HapticReply reply) {
     void (^work)(void) = ^{
         WKFrameInfo *frame = message.frameInfo;
         if (!frame.isMainFrame ||
@@ -112,7 +112,7 @@ static void Handle(WKScriptMessage *message,HapticReply reply) {
 @implementation JoaninhaHapticHandlerV2
 - (void)userContentController:(WKUserContentController *)controller
      didReceiveScriptMessage:(WKScriptMessage *)message replyHandler:(HapticReply)reply {
-    Handle(message,reply);
+    HandleJoaninhaHaptic(message,reply);
 }
 @end
 static JoaninhaHapticHandlerV2 *DirectHandler;
@@ -131,7 +131,7 @@ static void LegacyHook(id self,SEL cmd,WKUserContentController *controller,WKScr
     if ([message.name isEqualToString:@"nativeRuntime"] &&
         [message.body isKindOfClass:NSDictionary.class] &&
         [message.body[@"op"] isEqual:@"joaninhaHaptic"]) {
-        Handle(message,reply);return;
+        HandleJoaninhaHaptic(message,reply);return;
     }
     if (PreviousRuntime) PreviousRuntime(self,cmd,controller,message,reply);
 }
