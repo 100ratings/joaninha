@@ -25,9 +25,11 @@ class Element {
  emit(type,event){for(const fn of [...(this.handlers.get(type)||[])])fn(event);}
  querySelector(selector){return selector==='.word'?this.children[1]:selector==='.joaninha-emoji'?this.children.find(n=>n.classList?.contains('joaninha-emoji'))??null:null;}
 }
-function setup({position=98,category='animais',forced=true,item='Joaninha 🐞',marker=true,allowed=true,scene='end'}={}){
+function setup({position=98,category='animais',forced=true,item='Joaninha 🐞',marker=true,allowed=true,scene='end',vibration=null}={}){
  let now=0,seq=0;const timers=new Map(),frames=new Map();
  const window=new Element(),document=new Element();
+ const vibrationCalls=[];
+ if(vibration!==null)window.navigator={vibrate:pattern=>{vibrationCalls.push(pattern);if(vibration==='throw')throw Error('unavailable');return vibration;}};
  document.hidden=false;document.body=new Element();document.createElement=()=>new Element();document.createTextNode=text=>({textContent:text});
  window.visualViewport=new Element();window.visualViewport.offsetTop=0;window.visualViewport.height=800;window.visualViewport.offsetLeft=0;window.visualViewport.width=428;
  const scroller=new Element(),header=new Element(0,85),composer=new Element(700,760),target=new Element();
@@ -60,7 +62,7 @@ function setup({position=98,category='animais',forced=true,item='Joaninha 🐞',
   delete target.children[old-1].dataset.forceIndex;target.children[next-1].dataset.forceIndex=String(next);
   active.forcePosition=next;active.gridApplied=true;sync();
  };
- return {active,target,context,scroller,window,document,timers,frames,tick,flush,place,scroll,word,emoji,faded,sync,move,
+ return {active,target,context,scroller,window,document,timers,frames,tick,flush,place,scroll,word,emoji,faded,sync,move,vibrationCalls,
   stop:()=>context.stopJoaninhaFade(), controller:()=>context.controller()};
 }
 test('only actual primary ladybug force in original animais catalog is eligible',()=>{
@@ -131,9 +133,9 @@ test('layout shifts and a hidden app break the five-second visibility period',()
  f.tick(4999);assert.equal(f.faded(13),false);f.tick(1);assert.equal(f.faded(13),true);
 });
 test('walk translates and wobbles only the emoji, then clips outside the right edge, without a fade',()=>{
- assert.match(html,/#list \.word \.joaninha-emoji\.joaninha-walking\{[^}]*animation:joaninhaWalk var\(--joaninha-duration,3\.4s\) linear both\}/);
- assert.match(html,/@keyframes joaninhaWalk\{[\s\S]*?100%\{transform:translate3d\(var\(--joaninha-distance\),0,0\);visibility:hidden\}/);
- assert.match(html,/@keyframes joaninhaSteps\{[\s\S]*?rotate\(61deg\)/);
+ assert.match(html,/#list \.word \.joaninha-emoji\.joaninha-walking\{[^}]*animation:joaninhaWalk var\(--joaninha-duration,4\.4s\) linear both\}/);
+ assert.match(html,/@keyframes joaninhaWalk\{[\s\S]*?100%\{transform:translate3d\(var\(--joaninha-distance\),0,0\) rotate\(55deg\);visibility:hidden\}/);
+ assert.match(html,/@keyframes joaninhaSteps\{[\s\S]*?rotate\(4deg\)/);
  assert.doesNotMatch(html,/joaninhaEmojiDisappear|\.word\.joaninha-(?:walking|vanished)/);
  assert.match(html,/#more circle:first-child\{opacity:1;transition:none\}/);
  assert.doesNotMatch(source,/scrollTop\s*=/);
@@ -141,4 +143,46 @@ test('walk translates and wobbles only the emoji, then clips outside the right e
  assert.match(html,/function cancelReply\(\)\{[\s\S]{0,150}stopJoaninhaFade\(\)/);
  assert.match(html,/function startReply\([^)]*\)\{\s*const token=\+\+replyToken;\s*stopJoaninhaFade\(\)/);
  assert.match(html,/openingReplyList=null;\s*if\(token!==replyToken\)return;\s*timer=null;showScene\('end'\);[^\n]+\n\s*syncJoaninhaFade\(\)/);
+});
+
+test('wandering path has meaningful vertical motion, a backtrack, turns and tiny steps',()=>{
+ const f=setup();f.place(98,200);f.sync();
+ f.emoji(98).bounds={top:200,bottom:221,left:130,right:151,width:21,height:21};
+ f.tick(5000);const emoji=f.emoji(98);
+ assert.equal(emoji.style.getPropertyValue('--joaninha-up'),'-46px');
+ assert.equal(emoji.style.getPropertyValue('--joaninha-down'),'42px');
+ assert.equal(emoji.style.getPropertyValue('--joaninha-distance'),'314px');
+ assert.equal(emoji.style.getPropertyValue('--joaninha-duration'),'4540ms');
+ const path=html.slice(html.indexOf('@keyframes joaninhaWalk'),html.indexOf('@keyframes joaninhaSteps'));
+ assert.match(path,/23%[^}]*\* \.14\),var\(--joaninha-up\)/);
+ assert.match(path,/35%[^}]*\* \.10\),calc\(var\(--joaninha-down\)/);
+ assert.match(path,/46%[^}]*var\(--joaninha-down\)/);
+ assert.match(path,/rotate\(165deg\)/);
+ emoji.emit('animationend',{target:emoji,animationName:'joaninhaWalk'});
+ assert.equal(emoji.style.getPropertyValue('--joaninha-up'),'');
+ assert.equal(emoji.style.getPropertyValue('--joaninha-down'),'');
+ const edge=setup();edge.place(98,85);edge.sync();
+ edge.emoji(98).bounds={top:86,bottom:106,left:130,right:151,width:21,height:20};
+ edge.tick(5000);assert.equal(edge.emoji(98).style.getPropertyValue('--joaninha-up'),'0px');
+});
+test('physical vibration is optional, short, only during the eligible walk and cancelled on finish',()=>{
+ const f=setup({vibration:true});f.place(98,200);f.sync();f.tick(4999);
+ assert.equal(f.vibrationCalls.length,0);f.tick(1);
+ assert.equal(f.vibrationCalls.length,1);
+ const pattern=Array.from(f.vibrationCalls[0]),duration=parseInt(f.emoji(98).style.getPropertyValue('--joaninha-duration'));
+ assert.equal(pattern[0],0);assert.equal(pattern[1],200);
+ assert.ok(pattern.length>5);assert.ok(pattern.filter((_,i)=>i%2===0).every(n=>n>=0&&n<=12));
+ assert.ok(pattern.reduce((a,b)=>a+b,0)<=duration);
+ const e=f.emoji(98);e.emit('animationend',{target:e,animationName:'joaninhaWalk'});
+ assert.equal(f.vibrationCalls[1],0);f.stop();assert.equal(f.vibrationCalls.length,2);
+ const cancelled=setup({vibration:true});cancelled.place(98,200);cancelled.sync();cancelled.tick(5000);cancelled.stop();
+ assert.equal(cancelled.vibrationCalls[1],0);
+ const moved=setup({vibration:true});moved.place(98,200);moved.sync();moved.tick(5000);moved.move(50);
+ assert.equal(moved.vibrationCalls[1],0);assert.equal(moved.vibrationCalls.length,2);
+ for(const vibration of [null,false,'throw']){
+  const unsupported=setup({vibration});unsupported.place(98,200);unsupported.sync();unsupported.tick(5000);
+  assert.ok(unsupported.faded(98));unsupported.stop();assert.equal(unsupported.vibrationCalls.length,vibration===null?0:1);
+ }
+ const wrong=setup({vibration:true,item:'Gato 🐱'});wrong.place(98,200);wrong.sync();wrong.tick(10000);
+ assert.equal(wrong.vibrationCalls.length,0);
 });
