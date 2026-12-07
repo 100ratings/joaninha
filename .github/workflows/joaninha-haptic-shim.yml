@@ -1,0 +1,26 @@
+name: Build isolated iOS haptic module
+on:
+  push:
+    branches: [ios-haptics-build-v180]
+    paths:
+      - 'ios-haptics/**'
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile arm64 iOS module
+        run: |
+          set -euo pipefail
+          mkdir -p output
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=15.0 -fobjc-arc -fmodules -O2 -isysroot "$SDK" -dynamiclib -framework UIKit -framework WebKit -framework Foundation -install_name @rpath/JoaninhaHaptics.dylib -o output/JoaninhaHaptics.dylib ios-haptics/JoaninhaHaptics.m
+          codesign --force --sign - output/JoaninhaHaptics.dylib
+          codesign --verify --verbose=2 output/JoaninhaHaptics.dylib
+          file output/JoaninhaHaptics.dylib
+          xcrun vtool -show-build output/JoaninhaHaptics.dylib
+      - uses: actions/upload-artifact@v4
+        with:
+          name: joaninha-haptic-module
+          path: output/JoaninhaHaptics.dylib
