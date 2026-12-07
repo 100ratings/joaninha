@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ChatGPT">
-<link rel="manifest" href="./manifest.webmanifest?v=184">
-<link rel="apple-touch-icon" href="./icon-192.png?v=184">
+<link rel="manifest" href="./manifest.webmanifest?v=185">
+<link rel="apple-touch-icon" href="./icon-192.png?v=185">
 <title>ChatGPT</title>
 <script>
 /* Restore the chosen appearance before the first paint. */
@@ -843,11 +843,6 @@ html[data-theme="light"] #themePicker .theme-option[aria-checked="true"]::after{
 #peekTabUpdates .update-buttons button:disabled{opacity:.45}
 html[data-theme="light"] #peekTabUpdates .update-status{color:#606672}
 html[data-theme="light"] #peekTabUpdates .update-buttons button{background:#ebedf2;border-color:#d1d5dd;color:#20232b}
-#joaninhaHapticTest[hidden]{display:none!important}
-#joaninhaHapticTest{margin-top:12px}
-#joaninhaHapticTest .update-buttons{grid-template-columns:1fr}
-#joaninhaHapticStatus{margin:8px 0 0!important;font-size:12px!important}
-
 #peekTabActivation[hidden]{display:none!important}
 #app.activation-editor-on #peekPanel{max-height:var(--activation-panel-room,calc(100% - 175px))}
 /* The activation editor is a real touch test, not just a painted guide.
@@ -1180,15 +1175,11 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    </div>
    <div id="peekTabUpdates" role="tabpanel" aria-labelledby="peekTabUpdatesButton">
     <div class="peek-hint">Versão instalada</div>
-    <div id="updateVersionText" class="update-version">V184</div>
+    <div id="updateVersionText" class="update-version">V185</div>
     <div id="updateStatus" class="update-status" role="status" aria-live="polite">Verificando…</div>
     <div class="update-buttons">
      <button id="checkUpdatesBtn" type="button">Verificar</button>
      <button id="updateAppBtn" type="button" disabled>Atualizar aplicativo</button>
-    </div>
-    <div id="joaninhaHapticTest" hidden>
-     <div class="update-buttons"><button id="joaninhaHapticTestBtn" type="button">Testar vibração</button></div>
-     <div id="joaninhaHapticStatus" class="update-status" role="status" aria-live="polite">Teste do motor háptico</div>
     </div>
    </div>
    <div id="peekTabApi" role="tabpanel" aria-labelledby="peekTabApiButton" hidden>
@@ -1226,10 +1217,10 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   </section>
  </main>
 </div>
-<script src="./chat-test-gpt-2-diag.js?v=184"></script>
-<script src="./joaninha-list-manager.js?v=184"></script>
-<script src="./joaninha-work-config.js?v=184"></script>
-<script src="./joaninha-palavras.js?v=184"></script>
+<script src="./chat-test-gpt-2-diag.js?v=185"></script>
+<script src="./joaninha-list-manager.js?v=185"></script>
+<script src="./joaninha-work-config.js?v=185"></script>
+<script src="./joaninha-palavras.js?v=185"></script>
 <script>
 (function(){
  'use strict';
@@ -1545,7 +1536,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
    throw Error('lista offline indisponível');
   const offlineHint=navigator.onLine===false?'&offline=1':'';
-  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=184&ts='+Date.now()+offlineHint,{cache:'no-store'});
+  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=185&ts='+Date.now()+offlineHint,{cache:'no-store'});
   if(!response.ok)throw Error('lista nao disponivel');
   const raw=await response.text();
   return raw.replace(/^\uFEFF/,'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
@@ -1885,7 +1876,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(out.some(item=>item===undefined))throw Error('lista preparada incompleta');
   return {ordered:out,reservedPosition:position};
  }
- const GPT_TEST_VERSION=184;
+ const GPT_TEST_VERSION=185;
  let scene='home', keyboard=false, draft='', drawer=false, generating=false, timer=null, longTimer=null, wasLong=false;
  // The number grid owns its own input state, independent of secret keyboard typing.
  let numberGridVisible=false,gridDigits='',gridGesture=null;
@@ -2324,33 +2315,6 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
     !document.body.classList.contains('jlm-open')});
   joaninhaFade.sync();
  }
- function showJoaninhaHapticTest(){
-  const visible=!!(joaninhaHapticBridge()||window.webkit?.messageHandlers?.nativeRuntime);
-  $('joaninhaHapticTest').hidden=!visible;
-  if(!visible)return;
-  const stats=joaninhaHapticStats;
-  $('joaninhaHapticStatus').textContent=stats.sent
-   ? 'Última caminhada: '+stats.confirmed+'/'+stats.sent+' pulsos confirmados'+(stats.mode?' ('+stats.mode+')':'')
-   : 'Teste do motor háptico';
- }
- async function testJoaninhaHaptic(){
-  const button=$('joaninhaHapticTestBtn'),status=$('joaninhaHapticStatus');
-  const bridge=joaninhaHapticBridge();
-  if(!bridge){status.textContent='Esta IPA não possui o módulo de vibração. Instale a nova IPA.';return;}
-  button.disabled=true;status.textContent='Enviando teste nativo…';
-  let timeout=null;
-  try{
-   const result=await Promise.race([
-    Promise.resolve(bridge('test')),
-    new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Sem resposta da IPA')),2500);})
-   ]);
-   if(result?.ok&&result.version===2){
-    status.textContent='Comando nativo confirmado'+(result.supported?' · motor háptico disponível':' · motor háptico não detectado')+'. Sentiu a vibração?';
-   }else if(result?.ok){status.textContent='A IPA anterior respondeu, mas ainda não possui o novo teste. Instale a V182.';}
-   else{status.textContent='O módulo nativo não confirmou a vibração. Instale a nova IPA.';}
-  }catch(error){status.textContent='Falha na comunicação nativa: '+String(error?.message||error).slice(0,100);}
-  finally{if(timeout!==null)clearTimeout(timeout);button.disabled=false;}
- }
  function setWordListIndicator(state){
   const more=$('more');
   const next=state==='armed'||state==='ready'?'force':'';
@@ -2369,7 +2333,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    wordCorpusPromise=(async()=>{
     if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
      throw Error('Vocabulário offline indisponível');
-    const response=await fetch('./joaninha-palavras-ptbr.txt?v=184');
+    const response=await fetch('./joaninha-palavras-ptbr.txt?v=185');
     if(!response.ok)throw Error('Vocabulário indisponível');
     return JoaninhaWords.cleanWords(await response.text());
    })().catch(error=>{wordCorpusPromise=null;throw error;});
@@ -3041,7 +3005,6 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   }
   refreshPeekPanel();
   if(isActivation)scheduleActivationPreview();
-  if(isUpdates)showJoaninhaHapticTest();
   if(activeSettingsTab==='api'){if(keyboard)setKeyboard(false,'peek-panel');activateApiTab();}
  }
  function applyPeek(){
@@ -3125,8 +3088,6 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  $('peekTabPeekButton').addEventListener('click',()=>selectSettingsTab('peek'));
  $('peekTabFontsButton').addEventListener('click',()=>selectSettingsTab('fonts'));
  $('peekTabActivationButton').addEventListener('click',()=>selectSettingsTab('activation'));
- showJoaninhaHapticTest();
- $('joaninhaHapticTestBtn').addEventListener('click',testJoaninhaHaptic);
  $('peekTabUpdatesButton').addEventListener('click',()=>selectSettingsTab('updates'));
  $('peekTabApiButton').addEventListener('click',()=>selectSettingsTab('api'));
  $('peekClose').addEventListener('click',closePeekPanel);
