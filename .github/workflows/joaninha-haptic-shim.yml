@@ -15,7 +15,7 @@ jobs:
           set -euo pipefail
           mkdir -p output
           SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
-          xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=15.0 -fobjc-arc -fmodules -O2 -isysroot "$SDK" -dynamiclib -framework UIKit -framework WebKit -framework Foundation -install_name @rpath/JoaninhaHaptics.dylib -o output/JoaninhaHaptics.dylib ios-haptics/JoaninhaHaptics.m
+          xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=15.0 -fobjc-arc -fmodules -O2 -isysroot "$SDK" -dynamiclib -framework UIKit -framework WebKit -framework Foundation -framework CoreHaptics -framework AudioToolbox -install_name @rpath/JoaninhaHaptics.dylib -o output/JoaninhaHaptics.dylib ios-haptics/JoaninhaHaptics.m
           codesign --force --sign - output/JoaninhaHaptics.dylib
           codesign --verify --verbose=2 output/JoaninhaHaptics.dylib
           file output/JoaninhaHaptics.dylib
