@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ChatGPT">
-<link rel="manifest" href="./manifest.webmanifest?v=180">
-<link rel="apple-touch-icon" href="./icon-192.png?v=180">
+<link rel="manifest" href="./manifest.webmanifest?v=181">
+<link rel="apple-touch-icon" href="./icon-192.png?v=181">
 <title>ChatGPT</title>
 <script>
 /* Restore the chosen appearance before the first paint. */
@@ -1175,7 +1175,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    </div>
    <div id="peekTabUpdates" role="tabpanel" aria-labelledby="peekTabUpdatesButton">
     <div class="peek-hint">Versão instalada</div>
-    <div id="updateVersionText" class="update-version">V180</div>
+    <div id="updateVersionText" class="update-version">V181</div>
     <div id="updateStatus" class="update-status" role="status" aria-live="polite">Verificando…</div>
     <div class="update-buttons">
      <button id="checkUpdatesBtn" type="button">Verificar</button>
@@ -1217,10 +1217,10 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   </section>
  </main>
 </div>
-<script src="./chat-test-gpt-2-diag.js?v=180"></script>
-<script src="./joaninha-list-manager.js?v=180"></script>
-<script src="./joaninha-work-config.js?v=180"></script>
-<script src="./joaninha-palavras.js?v=180"></script>
+<script src="./chat-test-gpt-2-diag.js?v=181"></script>
+<script src="./joaninha-list-manager.js?v=181"></script>
+<script src="./joaninha-work-config.js?v=181"></script>
+<script src="./joaninha-palavras.js?v=181"></script>
 <script>
 (function(){
  'use strict';
@@ -1536,7 +1536,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
    throw Error('lista offline indisponível');
   const offlineHint=navigator.onLine===false?'&offline=1':'';
-  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=180&ts='+Date.now()+offlineHint,{cache:'no-store'});
+  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=181&ts='+Date.now()+offlineHint,{cache:'no-store'});
   if(!response.ok)throw Error('lista nao disponivel');
   const raw=await response.text();
   return raw.replace(/^\uFEFF/,'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
@@ -1876,7 +1876,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(out.some(item=>item===undefined))throw Error('lista preparada incompleta');
   return {ordered:out,reservedPosition:position};
  }
- const GPT_TEST_VERSION=180;
+ const GPT_TEST_VERSION=181;
  let scene='home', keyboard=false, draft='', drawer=false, generating=false, timer=null, longTimer=null, wasLong=false;
  // The number grid owns its own input state, independent of secret keyboard typing.
  let numberGridVisible=false,gridDigits='',gridGesture=null;
@@ -2118,7 +2118,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  }
  function mountJoaninhaFade({active,target,scroller,header,composer,allowed}){
   const DELAY_MS=5000;
-  let timer=null,frame=null,disposed=false,triggered=false,markedEmoji=null,watching=false,countedRow=null,vibrating=false;
+  let timer=null,frame=null,disposed=false,triggered=false,markedEmoji=null,watching=false,countedRow=null,vibrating=false,nativeStepBody=null,nativeStepCount=0;
   const viewport=window.visualViewport;
   function visible(row){
    const bounds=row.getBoundingClientRect(),scrollBounds=scroller.getBoundingClientRect();
@@ -2139,14 +2139,39 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    if(timer!==null){clearTimeout(timer);timer=null;}
    countedRow=null;
   }
+  function nativeHaptic(action){
+   try{window.__joaninhaNativeHaptic(action);}catch(_){}
+  }
+  function walkStep(event){
+   if(event.target!==nativeStepBody||event.animationName!=='joaninhaSteps'||!markedEmoji||!allowed())return;
+   // Every other visual step, not an independent timer or vibration pattern.
+   if(++nativeStepCount%2===0)return;
+   const bounds=markedEmoji.getBoundingClientRect(),scrollBounds=scroller.getBoundingClientRect();
+   const top=Math.max(scrollBounds.top,header.getBoundingClientRect().bottom,viewport?.offsetTop??0);
+   const bottom=Math.min(scrollBounds.bottom,composer.getBoundingClientRect().top,
+    viewport?viewport.offsetTop+viewport.height:scrollBounds.bottom);
+   const left=Math.max(scrollBounds.left,viewport?.offsetLeft??0);
+   const right=Math.min(scrollBounds.right,viewport?viewport.offsetLeft+viewport.width:scrollBounds.right);
+   if(bounds.bottom<=top||bounds.top>=bottom||bounds.right<=left||bounds.left>=right)return;
+   nativeHaptic('step');
+  }
   function stopWalkVibration(){
+   if(nativeStepBody){
+    nativeStepBody.removeEventListener('animationiteration',walkStep);
+    nativeStepBody=null;nativeStepCount=0;nativeHaptic('stop');
+   }
    if(!vibrating)return;
    vibrating=false;
    try{window.navigator.vibrate(0);}catch(_){}
   }
   function startWalkVibration(duration){
-   // Only supported browsers can vibrate automatically. No hidden input
-   // or audio workaround on iOS, and no change to any other gesture.
+   // IPA V181+: the native wrapper provides the soft, step-synchronised pulse.
+   if(typeof window.__joaninhaNativeHaptic==='function'){
+    nativeStepBody=markedEmoji?.querySelector('.joaninha-emoji-body')??null;
+    if(nativeStepBody){nativeStepCount=0;nativeHaptic('prepare');nativeStepBody.addEventListener('animationiteration',walkStep);}
+    return;
+   }
+   // The older IPA has no native bridge command. Keep browser fallback only.
    const nav=window.navigator;
    if(typeof nav?.vibrate!=='function')return;
    const pattern=[0,200];
@@ -2284,7 +2309,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    wordCorpusPromise=(async()=>{
     if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
      throw Error('Vocabulário offline indisponível');
-    const response=await fetch('./joaninha-palavras-ptbr.txt?v=180');
+    const response=await fetch('./joaninha-palavras-ptbr.txt?v=181');
     if(!response.ok)throw Error('Vocabulário indisponível');
     return JoaninhaWords.cleanWords(await response.text());
    })().catch(error=>{wordCorpusPromise=null;throw error;});
