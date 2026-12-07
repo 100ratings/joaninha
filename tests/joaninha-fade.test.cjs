@@ -25,11 +25,12 @@ class Element {
  emit(type,event){for(const fn of [...(this.handlers.get(type)||[])])fn(event);}
  querySelector(selector){return selector==='.word'?this.children[1]:selector==='.joaninha-emoji'?this.children.find(n=>n.classList?.contains('joaninha-emoji'))??null:selector==='.joaninha-emoji-body'?this.children.find(n=>n.classList?.contains('joaninha-emoji-body'))??null:null;}
 }
-function setup({position=98,category='animais',forced=true,item='Joaninha 🐞',marker=true,allowed=true,scene='end',vibration=null,native=false}={}){
+function setup({position=98,category='animais',forced=true,item='Joaninha 🐞',marker=true,allowed=true,scene='end',vibration=null,native=false,direct=false}={}){
  let now=0,seq=0;const timers=new Map(),frames=new Map();
  const window=new Element(),document=new Element();
  const vibrationCalls=[],nativeCalls=[];
  if(native)window.__joaninhaNativeHaptic=action=>nativeCalls.push(action);
+ if(direct)window.webkit={messageHandlers:{joaninhaHaptics:{postMessage:payload=>{nativeCalls.push(payload.action);return {ok:true,version:2,mode:'coreHaptics',supported:true};}}}};
  if(vibration!==null)window.navigator={vibrate:pattern=>{vibrationCalls.push(pattern);if(vibration==='throw')throw Error('unavailable');return vibration;}};
  document.hidden=false;document.body=new Element();document.createElement=()=>new Element();document.createTextNode=text=>({textContent:text});
  window.visualViewport=new Element();window.visualViewport.offsetTop=0;window.visualViewport.height=800;window.visualViewport.offsetLeft=0;window.visualViewport.width=428;
@@ -47,7 +48,7 @@ function setup({position=98,category='animais',forced=true,item='Joaninha 🐞',
   keyboard:!allowed,drawer:false,peekPanelOpen:false,gridSettingsOpen:false,themePicker:{hidden:true},$:()=>header,
   requestAnimationFrame:fn=>{frames.set(++seq,fn);return seq;},cancelAnimationFrame:id=>frames.delete(id),
   setTimeout:(fn,ms)=>{timers.set(++seq,{at:now+ms,fn});return seq;},clearTimeout:id=>timers.delete(id)});
- vm.runInContext(source+'\nthis.controller=()=>joaninhaFade;',context);
+ vm.runInContext(source+'\nthis.controller=()=>joaninhaFade; this.hapticStats=()=>joaninhaHapticStats;',context);
  const tick=ms=>{const end=now+ms;while(timers.size){const [id,t]=[...timers].sort((a,b)=>a[1].at-b[1].at)[0];if(t.at>end)break;now=t.at;timers.delete(id);t.fn();}now=end;};
  const flush=()=>{for(const [id,fn] of [...frames]){frames.delete(id);fn(now);}};
  const place=(i,top,bottom=top+21)=>{target.children[i-1].bounds={top,bottom,height:bottom-top};};
@@ -212,4 +213,33 @@ test('native step listeners are removed on cancellation and not registered for o
  assert.equal(body.handlers.get('animationiteration').size,0);
  const other=setup({native:true,item:'Gato 🐱'});other.place(98,200);other.sync();other.tick(10000);
  assert.deepEqual(other.nativeCalls,[]);
+});
+
+test('direct native WKWebView handler wins even without the legacy bridge marker',async()=>{
+ const f=setup({direct:true,vibration:true});f.place(98,200);f.sync();
+ f.emoji(98).bounds={top:200,bottom:221,left:130,right:151,width:21,height:21};
+ f.tick(5000);assert.deepEqual(f.nativeCalls,['prepare']);
+ const e=f.emoji(98),body=e.children[0];
+ body.emit('animationiteration',{target:body,animationName:'joaninhaSteps'});
+ body.emit('animationiteration',{target:body,animationName:'joaninhaSteps'});
+ body.emit('animationiteration',{target:body,animationName:'joaninhaSteps'});
+ await Promise.resolve();
+ const stats=f.context.hapticStats();assert.equal(stats.sent,2);assert.equal(stats.confirmed,2);assert.equal(stats.errors,0);assert.equal(stats.mode,'coreHaptics');
+ assert.deepEqual(f.nativeCalls,['prepare','step','step']);assert.deepEqual(f.vibrationCalls,[]);
+ e.emit('animationend',{target:e,animationName:'joaninhaWalk'});
+ assert.deepEqual(f.nativeCalls,['prepare','step','step','stop']);
+ assert.match(html,/id="joaninhaHapticTest" hidden/);
+});
+test('secret update tab sends an explicit native vibration test and reports the reply',async()=>{
+ const f=setup({direct:true});
+ const nodes={joaninhaHapticTest:new Element(),joaninhaHapticTestBtn:new Element(),joaninhaHapticStatus:new Element()};
+ f.context.$=id=>nodes[id];f.context.showJoaninhaHapticTest();
+ assert.equal(nodes.joaninhaHapticTest.hidden,false);assert.equal(f.nativeCalls.length,0);
+ await f.context.testJoaninhaHaptic();
+ assert.deepEqual(f.nativeCalls,['test']);assert.match(nodes.joaninhaHapticStatus.textContent,/Comando nativo confirmado.*motor háptico disponível/);
+ assert.equal(nodes.joaninhaHapticTestBtn.disabled,false);
+ assert.equal(f.timers.size,0);
+ const web=setup();web.context.$=id=>nodes[id];web.context.showJoaninhaHapticTest();
+ assert.equal(nodes.joaninhaHapticTest.hidden,true);
+ await web.context.testJoaninhaHaptic();assert.match(nodes.joaninhaHapticStatus.textContent,/não possui o módulo/);
 });
