@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ChatGPT">
-<link rel="manifest" href="./manifest.webmanifest?v=179">
-<link rel="apple-touch-icon" href="./icon-192.png?v=179">
+<link rel="manifest" href="./manifest.webmanifest?v=180">
+<link rel="apple-touch-icon" href="./icon-192.png?v=180">
 <title>ChatGPT</title>
 <script>
 /* Restore the chosen appearance before the first paint. */
@@ -201,30 +201,33 @@ border-radius:10px;background:rgba(29,29,32,.84);color:#a9a9af;font-size:10.5px}
 #list .row + .row,.archived-list .row + .row{margin-top:var(--list-item-spacing,0px)}
 #list .number,.archived-list .number{width:calc(42px + var(--answer-number-extra,0px));margin-left:-20px;text-align:right;font-variant-numeric:tabular-nums;font-feature-settings:"tnum";white-space:nowrap}
 #list .word,.archived-list .word{min-width:0}
-/* V179: walk the native ladybug emoji out of the visible right edge.
+/* V180: a wandering ladybug, with real changes of direction and a tiny gait.
    Its containing inline box, the name, and the number never move. */
 #list .word .joaninha-emoji,.archived-list .word .joaninha-emoji{display:inline-block}
 #list .word .joaninha-emoji-body{display:inline-block;transform-origin:center}
-#list .word .joaninha-emoji.joaninha-walking{will-change:transform;pointer-events:none;animation:joaninhaWalk var(--joaninha-duration,3.4s) linear both}
-#list .word .joaninha-walking .joaninha-emoji-body{animation:joaninhaTurn .26s ease-out both,joaninhaSteps .19s .26s ease-in-out infinite}
+#list .word .joaninha-emoji.joaninha-walking{will-change:transform;pointer-events:none;animation:joaninhaWalk var(--joaninha-duration,4.4s) linear both}
+#list .word .joaninha-walking .joaninha-emoji-body{animation:joaninhaSteps .16s .2s ease-in-out infinite}
 @keyframes joaninhaWalk{
- 0%,7%{transform:translate3d(0,0,0);visibility:visible}
- 14%{transform:translate3d(calc(var(--joaninha-distance) * .025),-1px,0)}
- 24%{transform:translate3d(calc(var(--joaninha-distance) * .12),1px,0)}
- 36%{transform:translate3d(calc(var(--joaninha-distance) * .25),-2px,0)}
- 43%{transform:translate3d(calc(var(--joaninha-distance) * .33),0,0)}
- 46%{transform:translate3d(calc(var(--joaninha-distance) * .34),0,0)}
- 60%{transform:translate3d(calc(var(--joaninha-distance) * .52),-2px,0)}
- 77%{transform:translate3d(calc(var(--joaninha-distance) * .74),1px,0)}
- 99.9%{transform:translate3d(var(--joaninha-distance),0,0);visibility:visible}
- 100%{transform:translate3d(var(--joaninha-distance),0,0);visibility:hidden}
+ 0%{transform:translate3d(0,0,0) rotate(0deg);visibility:visible}
+ 5%{transform:translate3d(0,0,0) rotate(25deg)}
+ 13%{transform:translate3d(calc(var(--joaninha-distance) * .045),calc(var(--joaninha-up) * .45),0) rotate(15deg);animation-timing-function:ease-out}
+ 23%{transform:translate3d(calc(var(--joaninha-distance) * .14),var(--joaninha-up),0) rotate(55deg)}
+ 27%{transform:translate3d(calc(var(--joaninha-distance) * .14),var(--joaninha-up),0) rotate(155deg)}
+ 35%{transform:translate3d(calc(var(--joaninha-distance) * .10),calc(var(--joaninha-down) * .2),0) rotate(165deg)}
+ 46%{transform:translate3d(calc(var(--joaninha-distance) * .25),var(--joaninha-down),0) rotate(95deg);animation-timing-function:ease-out}
+ 51%{transform:translate3d(calc(var(--joaninha-distance) * .31),calc(var(--joaninha-down) * .85),0) rotate(28deg)}
+ 63%{transform:translate3d(calc(var(--joaninha-distance) * .46),calc(var(--joaninha-up) * .9),0) rotate(35deg)}
+ 71%{transform:translate3d(calc(var(--joaninha-distance) * .57),calc(var(--joaninha-up) * .65),0) rotate(70deg)}
+ 83%{transform:translate3d(calc(var(--joaninha-distance) * .75),calc(var(--joaninha-down) * .65),0) rotate(84deg)}
+ 93%{transform:translate3d(calc(var(--joaninha-distance) * .92),calc(var(--joaninha-down) * .22),0) rotate(49deg)}
+ 99.9%{transform:translate3d(var(--joaninha-distance),0,0) rotate(55deg);visibility:visible}
+ 100%{transform:translate3d(var(--joaninha-distance),0,0) rotate(55deg);visibility:hidden}
 }
-@keyframes joaninhaTurn{from{transform:rotate(0)}to{transform:rotate(55deg)}}
 @keyframes joaninhaSteps{
- 0%,100%{transform:translateY(0) rotate(55deg)}
- 25%{transform:translateY(-1px) rotate(61deg)}
- 50%{transform:translateY(0) rotate(55deg)}
- 75%{transform:translateY(1px) rotate(49deg)}
+ 0%,100%{transform:translate(0,0) rotate(-3deg)}
+ 25%{transform:translate(.7px,-1px) rotate(3deg)}
+ 50%{transform:translate(0,0) rotate(0deg)}
+ 75%{transform:translate(-.7px,1px) rotate(4deg)}
 }
 #list .word .joaninha-emoji.joaninha-vanished,.archived-list .word .joaninha-emoji.joaninha-walking,.archived-list .word .joaninha-emoji.joaninha-vanished{visibility:hidden;animation:none}
 /* V163: animate new text only, with no geometry or layout changes. */
@@ -1172,7 +1175,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    </div>
    <div id="peekTabUpdates" role="tabpanel" aria-labelledby="peekTabUpdatesButton">
     <div class="peek-hint">Versão instalada</div>
-    <div id="updateVersionText" class="update-version">V179</div>
+    <div id="updateVersionText" class="update-version">V180</div>
     <div id="updateStatus" class="update-status" role="status" aria-live="polite">Verificando…</div>
     <div class="update-buttons">
      <button id="checkUpdatesBtn" type="button">Verificar</button>
@@ -1214,10 +1217,10 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   </section>
  </main>
 </div>
-<script src="./chat-test-gpt-2-diag.js?v=179"></script>
-<script src="./joaninha-list-manager.js?v=179"></script>
-<script src="./joaninha-work-config.js?v=179"></script>
-<script src="./joaninha-palavras.js?v=179"></script>
+<script src="./chat-test-gpt-2-diag.js?v=180"></script>
+<script src="./joaninha-list-manager.js?v=180"></script>
+<script src="./joaninha-work-config.js?v=180"></script>
+<script src="./joaninha-palavras.js?v=180"></script>
 <script>
 (function(){
  'use strict';
@@ -1533,7 +1536,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
    throw Error('lista offline indisponível');
   const offlineHint=navigator.onLine===false?'&offline=1':'';
-  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=179&ts='+Date.now()+offlineHint,{cache:'no-store'});
+  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=180&ts='+Date.now()+offlineHint,{cache:'no-store'});
   if(!response.ok)throw Error('lista nao disponivel');
   const raw=await response.text();
   return raw.replace(/^\uFEFF/,'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
@@ -1873,7 +1876,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(out.some(item=>item===undefined))throw Error('lista preparada incompleta');
   return {ordered:out,reservedPosition:position};
  }
- const GPT_TEST_VERSION=179;
+ const GPT_TEST_VERSION=180;
  let scene='home', keyboard=false, draft='', drawer=false, generating=false, timer=null, longTimer=null, wasLong=false;
  // The number grid owns its own input state, independent of secret keyboard typing.
  let numberGridVisible=false,gridDigits='',gridGesture=null;
@@ -2083,7 +2086,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  }
  // Cancel only superseded requests, never alter an active keyboard
  let replyToken=0,activeGridList=null,activeWordList=null,openingWordList=null,openingReplyList=null,wordCorpusPromise=null;
- // V179: independent, one-shot emoji walk for the original animals catalog.
+ // V180: independent, one-shot emoji walk for the original animals catalog.
  // No background polling or other list changes, no scroll-position or text changes.
  let joaninhaFade=null;
  function findJoaninhaFadeTarget(active,target){
@@ -2115,7 +2118,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  }
  function mountJoaninhaFade({active,target,scroller,header,composer,allowed}){
   const DELAY_MS=5000;
-  let timer=null,frame=null,disposed=false,triggered=false,markedEmoji=null,watching=false,countedRow=null;
+  let timer=null,frame=null,disposed=false,triggered=false,markedEmoji=null,watching=false,countedRow=null,vibrating=false;
   const viewport=window.visualViewport;
   function visible(row){
    const bounds=row.getBoundingClientRect(),scrollBounds=scroller.getBoundingClientRect();
@@ -2136,14 +2139,40 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    if(timer!==null){clearTimeout(timer);timer=null;}
    countedRow=null;
   }
+  function stopWalkVibration(){
+   if(!vibrating)return;
+   vibrating=false;
+   try{window.navigator.vibrate(0);}catch(_){}
+  }
+  function startWalkVibration(duration){
+   // Only supported browsers can vibrate automatically. No hidden input
+   // or audio workaround on iOS, and no change to any other gesture.
+   const nav=window.navigator;
+   if(typeof nav?.vibrate!=='function')return;
+   const pattern=[0,200];
+   let elapsed=200,i=0;
+   const intervals=[290,230,340,270,320,240];
+   while(elapsed+12<duration-90){
+    const pulse= i%3===1?9:12;
+    const pause=Math.min(intervals[i++%intervals.length],duration-90-elapsed-pulse);
+    pattern.push(pulse);elapsed+=pulse;
+    if(pause<=0)break;
+    pattern.push(pause);elapsed+=pause;
+   }
+   if(pattern.length%2===0)pattern.pop();
+   try{vibrating=nav.vibrate(pattern)===true;}catch(_){}
+  }
+  function clearWalkStyles(emoji){
+   for(const property of ['--joaninha-distance','--joaninha-duration','--joaninha-up','--joaninha-down'])
+    emoji.style.removeProperty(property);
+  }
   function finishWalk(event){
    if(event.target!==markedEmoji||event.animationName!=='joaninhaWalk')return;
    // Keep the original inline footprint, but release the animated layer.
    markedEmoji.classList.add('joaninha-vanished');
    markedEmoji.classList.remove('joaninha-walking');
    markedEmoji.removeEventListener('animationend',finishWalk);
-   markedEmoji.style.removeProperty('--joaninha-distance');
-   markedEmoji.style.removeProperty('--joaninha-duration');
+   clearWalkStyles(markedEmoji);stopWalkVibration();
   }
   function mark(emoji,instant=false){
    if(markedEmoji===emoji)return;
@@ -2151,8 +2180,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    if(markedEmoji){
     markedEmoji.removeEventListener('animationend',finishWalk);
     markedEmoji.classList.remove('joaninha-walking','joaninha-vanished');
-    markedEmoji.style.removeProperty('--joaninha-distance');
-    markedEmoji.style.removeProperty('--joaninha-duration');
+    clearWalkStyles(markedEmoji);stopWalkVibration();
    }
    markedEmoji=emoji;
    if(!emoji)return;
@@ -2160,12 +2188,20 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    const bounds=emoji.getBoundingClientRect(),scrollBounds=scroller.getBoundingClientRect();
    const right=Math.min(scrollBounds.right,viewport?viewport.offsetLeft+viewport.width:scrollBounds.right);
    const distance=Math.max(24,Math.ceil(right-bounds.left+16));
-   // Walk to the real screen edge with a proportionate duration (phone ~3s).
-   const duration=Math.max(2800,Math.min(6500,850+distance*8));
+   // Stay inside the visible vertical space even near the header/composer.
+   const top=Math.max(scrollBounds.top,header.getBoundingClientRect().bottom,viewport?.offsetTop??0);
+   const bottom=Math.min(scrollBounds.bottom,composer.getBoundingClientRect().top,
+    viewport?viewport.offsetTop+viewport.height:scrollBounds.bottom);
+   const up=Math.max(0,Math.min(46,Math.floor(bounds.top-top-4)));
+   const down=Math.max(0,Math.min(42,Math.floor(bottom-bounds.bottom-4)));
+   const duration=Math.max(3700,Math.min(7000,1400+distance*10));
+   emoji.style.setProperty('--joaninha-up',-up+'px');
+   emoji.style.setProperty('--joaninha-down',down+'px');
    emoji.style.setProperty('--joaninha-distance',distance+'px');
    emoji.style.setProperty('--joaninha-duration',duration+'ms');
    emoji.addEventListener('animationend',finishWalk);
    emoji.classList.add('joaninha-walking');
+   startWalkVibration(duration);
   }
   function check(){
    frame=null;
@@ -2211,7 +2247,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    }
   }
   return {active,sync,dispose(){
-   disposed=true;stopWatching();resetCountdown();
+   disposed=true;stopWatching();resetCountdown();stopWalkVibration();
    if(markedEmoji)markedEmoji.removeEventListener('animationend',finishWalk);
   }};
  }
@@ -2248,7 +2284,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    wordCorpusPromise=(async()=>{
     if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
      throw Error('Vocabulário offline indisponível');
-    const response=await fetch('./joaninha-palavras-ptbr.txt?v=179');
+    const response=await fetch('./joaninha-palavras-ptbr.txt?v=180');
     if(!response.ok)throw Error('Vocabulário indisponível');
     return JoaninhaWords.cleanWords(await response.text());
    })().catch(error=>{wordCorpusPromise=null;throw error;});
