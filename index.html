@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ChatGPT">
-<link rel="manifest" href="./manifest.webmanifest?v=176">
-<link rel="apple-touch-icon" href="./icon-192.png?v=176">
+<link rel="manifest" href="./manifest.webmanifest?v=177">
+<link rel="apple-touch-icon" href="./icon-192.png?v=177">
 <title>ChatGPT</title>
 <script>
 /* Restore the chosen appearance before the first paint. */
@@ -201,6 +201,9 @@ border-radius:10px;background:rgba(29,29,32,.84);color:#a9a9af;font-size:10.5px}
 #list .row + .row,.archived-list .row + .row{margin-top:var(--list-item-spacing,0px)}
 #list .number,.archived-list .number{width:calc(42px + var(--answer-number-extra,0px));margin-left:-20px;text-align:right;font-variant-numeric:tabular-nums;font-feature-settings:"tnum";white-space:nowrap}
 #list .word,.archived-list .word{min-width:0}
+/* V177: only the explicitly forced ladybug's text/emoji fades; its row stays. */
+#list .word.joaninha-fading{opacity:0;transition: opacity 2s ease-in-out;}
+#list .word.joaninha-vanished,.archived-list .word.joaninha-fading,.archived-list .word.joaninha-vanished{opacity:0;transition:none}
 /* V163: animate new text only, with no geometry or layout changes. */
 @keyframes reply-stream-in{from{opacity:0}to{opacity:1}}
 #app.scene-list #list .row.reply-stream-row .reply-stream-token,
@@ -1146,7 +1149,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    </div>
    <div id="peekTabUpdates" role="tabpanel" aria-labelledby="peekTabUpdatesButton">
     <div class="peek-hint">Versão instalada</div>
-    <div id="updateVersionText" class="update-version">V176</div>
+    <div id="updateVersionText" class="update-version">V177</div>
     <div id="updateStatus" class="update-status" role="status" aria-live="polite">Verificando…</div>
     <div class="update-buttons">
      <button id="checkUpdatesBtn" type="button">Verificar</button>
@@ -1188,10 +1191,10 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   </section>
  </main>
 </div>
-<script src="./chat-test-gpt-2-diag.js?v=176"></script>
-<script src="./joaninha-list-manager.js?v=176"></script>
-<script src="./joaninha-work-config.js?v=176"></script>
-<script src="./joaninha-palavras.js?v=176"></script>
+<script src="./chat-test-gpt-2-diag.js?v=177"></script>
+<script src="./joaninha-list-manager.js?v=177"></script>
+<script src="./joaninha-work-config.js?v=177"></script>
+<script src="./joaninha-palavras.js?v=177"></script>
 <script>
 (function(){
  'use strict';
@@ -1507,7 +1510,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
    throw Error('lista offline indisponível');
   const offlineHint=navigator.onLine===false?'&offline=1':'';
-  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=176&ts='+Date.now()+offlineHint,{cache:'no-store'});
+  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=177&ts='+Date.now()+offlineHint,{cache:'no-store'});
   if(!response.ok)throw Error('lista nao disponivel');
   const raw=await response.text();
   return raw.replace(/^\uFEFF/,'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
@@ -1847,7 +1850,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(out.some(item=>item===undefined))throw Error('lista preparada incompleta');
   return {ordered:out,reservedPosition:position};
  }
- const GPT_TEST_VERSION=176;
+ const GPT_TEST_VERSION=177;
  let scene='home', keyboard=false, draft='', drawer=false, generating=false, timer=null, longTimer=null, wasLong=false;
  // The number grid owns its own input state, independent of secret keyboard typing.
  let numberGridVisible=false,gridDigits='',gridGesture=null;
@@ -2057,6 +2060,99 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  }
  // Cancel only superseded requests, never alter an active keyboard
  let replyToken=0,activeGridList=null,activeWordList=null,openingWordList=null,openingReplyList=null,wordCorpusPromise=null;
+ // V177: independent, one-shot effect for the original animals catalog.
+ // No polling, no other list changes, no scroll-position or text writes.
+ let joaninhaFade=null;
+ function findJoaninhaFadeTarget(active,target){
+  if(!active||active.category!=='animais'||!active.gridApplied||
+     !Number.isInteger(active.forcePosition)||active.forcePosition<1||
+     active.forcePosition>active.quantity||
+     !/^joaninha(?:\s*🐞\uFE0F?)?$/iu.test(active.items[0]||''))return null;
+  const row=target.children[active.forcePosition-1],word=row?.querySelector('.word');
+  if(!word||row.dataset.forceIndex!==String(active.forcePosition)||
+     active.ordered[active.forcePosition-1]!==active.items[0]||
+     word.textContent!==active.items[0])return null;
+  return {row,word};
+ }
+ function mountJoaninhaFade({active,target,scroller,header,composer,allowed}){
+  const DELAY_MS=5000;
+  let timer=null,frame=null,disposed=false,triggered=false,markedWord=null,watching=false;
+  const viewport=window.visualViewport;
+  function visible(row){
+   const bounds=row.getBoundingClientRect(),scrollBounds=scroller.getBoundingClientRect();
+   const top=Math.max(scrollBounds.top,header.getBoundingClientRect().bottom,viewport?.offsetTop??0);
+   const bottom=Math.min(scrollBounds.bottom,composer.getBoundingClientRect().top,
+    viewport?viewport.offsetTop+viewport.height:scrollBounds.bottom);
+   return bounds.height>0&&bounds.top>=top&&bounds.bottom<=bottom;
+  }
+  const bindings=[[scroller,'scroll'],[window,'resize'],[document,'visibilitychange']];
+  if(viewport)bindings.push([viewport,'resize'],[viewport,'scroll']);
+  function stopWatching(){
+   if(!watching)return;
+   watching=false;
+   for(const [el,type] of bindings)el.removeEventListener(type,schedule);
+   if(frame!==null){cancelAnimationFrame(frame);frame=null;}
+  }
+  function mark(word,instant=false){
+   if(markedWord===word)return;
+   // If the secret Grid moves the force later, never leave a different animal invisible.
+   if(markedWord)markedWord.classList.remove('joaninha-fading','joaninha-vanished');
+   markedWord=word;
+   if(word)word.classList.add(instant?'joaninha-vanished':'joaninha-fading');
+  }
+  function check(){
+   frame=null;
+   if(disposed||timer!==null||triggered||!allowed())return;
+   const candidate=findJoaninhaFadeTarget(active,target);
+   if(!candidate||!visible(candidate.row))return;
+   // First fully visible frame starts the only timer, even during a swipe.
+   // Later scrolling cannot cancel or restart it.
+   stopWatching();
+   timer=setTimeout(()=>{
+    timer=null;
+    if(disposed)return;
+    triggered=true;
+    const current=findJoaninhaFadeTarget(active,target);
+    if(current)mark(current.word);
+   },DELAY_MS);
+  }
+  function schedule(){
+   if(!disposed&&!triggered&&timer===null&&frame===null)
+    frame=requestAnimationFrame(check);
+  }
+  function sync(){
+   if(disposed)return;
+   if(triggered){
+    const current=findJoaninhaFadeTarget(active,target);
+    mark(current?.word??null,true);
+   }else if(timer===null){
+    if(!watching){
+     watching=true;
+     for(const [el,type] of bindings)el.addEventListener(type,schedule,{passive:true});
+    }
+    schedule();
+   }
+  }
+  return {active,sync,dispose(){
+   disposed=true;stopWatching();
+   if(timer!==null){clearTimeout(timer);timer=null;}
+  }};
+ }
+ function stopJoaninhaFade(){
+  if(joaninhaFade){joaninhaFade.dispose();joaninhaFade=null;}
+ }
+ function syncJoaninhaFade(){
+  const active=activeGridList;
+  if(scene!=='end'||!active||active.token!==replyToken||
+     !findJoaninhaFadeTarget(active,list))return;
+  if(joaninhaFade&&joaninhaFade.active!==active)stopJoaninhaFade();
+  if(!joaninhaFade)joaninhaFade=mountJoaninhaFade({active,target:list,scroller,
+   header:$('header'),composer,
+   allowed:()=>scene==='end'&&active===activeGridList&&active.token===replyToken&&
+    !document.hidden&&!keyboard&&!drawer&&!peekPanelOpen&&!gridSettingsOpen&&themePicker.hidden&&
+    !document.body.classList.contains('jlm-open')});
+  joaninhaFade.sync();
+ }
  function setWordListIndicator(state){
   const more=$('more');
   const next=state==='armed'||state==='ready'?'force':'';
@@ -2075,7 +2171,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    wordCorpusPromise=(async()=>{
     if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
      throw Error('Vocabulário offline indisponível');
-    const response=await fetch('./joaninha-palavras-ptbr.txt?v=176');
+    const response=await fetch('./joaninha-palavras-ptbr.txt?v=177');
     if(!response.ok)throw Error('Vocabulário indisponível');
     return JoaninhaWords.cleanWords(await response.text());
    })().catch(error=>{wordCorpusPromise=null;throw error;});
@@ -2101,6 +2197,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   replyToken++;
   disposeReplyOpening();
   disposeWordList();
+  stopJoaninhaFade();
   disposeAITextOpening();
   aiReplyController?.abort();aiReplyController=null;shitbotArmed=false;shitbotPending=null;
   cancelFollowupScroll();
@@ -2240,12 +2337,13 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    else delete list.children[i].dataset.forceIndex;
   }
   rememberReservedPosition(active.category,position);
-  if(scene==='end')rememberCompletedConversation();
+  if(scene==='end'){syncJoaninhaFade();rememberCompletedConversation();}
   diag.event('grid-force-moved',{position,changed:changed.length});
   return true;
  }
  async function startReply(message,forcedPosition=null,options=null,secondaryPosition=null){
   const token=++replyToken;
+  stopJoaninhaFade();
   aiReplyController?.abort();aiReplyController=null;shitbotPending=null;
   disposeAITextOpening();
   activeGridList=null;gridDigits='';
@@ -2357,6 +2455,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
     openingReplyList=null;
     if(token!==replyToken)return;
     timer=null;showScene('end');generating=false;updateComposer();refreshJump();
+    syncJoaninhaFade();
     rememberCompletedConversation();
    }});
    refreshJump();
