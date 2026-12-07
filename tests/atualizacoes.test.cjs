@@ -10,16 +10,19 @@ const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
 const version=JSON.parse(fs.readFileSync(path.join(root,'index-version.json'),'utf8')).version;
 const inert=()=>{};
 function deferred(){let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};}
-function fakePage({remote=version,currentURL='',worker=true}={}){
+function fakePage({remote=version,currentURL='',worker=true,native=false,file=false}={}){
  const nodes=new Map(),messages=[],requests=[],reloads=[];
  const key=id=>{if(!nodes.has(id))nodes.set(id,{textContent:'',disabled:false,addEventListener:inert,setAttribute:inert});return nodes.get(id)};
  const state={remote,online:true,htmlVersion:null,fail:null,protocol:2,interactOnDownload:false};
+ const base=file||native?'file:///installed/releases/current/index.html':'https://example.test/joaninha/index.html';
+ const nativeReloads=[];
  const context=vm.createContext({
   $:key,GPT_TEST_VERSION:version,latestTestVersion:null,updateCheckSequence:0,testUpdateInProgress:false,updateCheckRunning:false,
   startupInteraction:false,peekPanelOpen:false,lastSavedConversation:{title:'Minha lista'},recentAnimals:key('recentAnimals'),
-  navigator:{onLine:true,serviceWorker:worker?{controller:{}}:{}},URL,AbortController,Date,setTimeout,clearTimeout,
-  document:{baseURI:'https://example.test/joaninha/index.html',visibilityState:'visible'},
-  location:{href:'https://example.test/joaninha/index.html'+currentURL,protocol:'https:',replace:url=>reloads.push(url)},
+  navigator:{onLine:true,serviceWorker:worker?{controller:{}}:{}},
+  window:native?{__joaninhaNativeWorker:{controller:{}},__joaninhaNativeReload:async()=>{nativeReloads.push(true);}}:{},URL,AbortController,Date,setTimeout,clearTimeout,
+  document:{baseURI:base,visibilityState:'visible'},
+  location:{href:base+currentURL,protocol:new URL(base).protocol,replace:url=>reloads.push(url)},
   fetch:async (url,options)=>{
    requests.push({url,options});const isMarker=url.includes('index-version.json');
    if(state.fail===(isMarker?'marker':'html'))throw Error('offline');
@@ -35,7 +38,7 @@ function fakePage({remote=version,currentURL='',worker=true}={}){
  });
  const a=html.indexOf(' function renderRecentEntry(){'),b=html.indexOf(' // V161: restore the sidebar swipe',a);
  vm.runInContext(html.slice(a,b),context);
- return {context,nodes,messages,requests,reloads,state,check:auto=>context.checkForTestUpdate(auto),apply:()=>context.applyAvailableTestUpdate(false)};
+ return {context,nodes,messages,requests,reloads,nativeReloads,state,check:auto=>context.checkForTestUpdate(auto),apply:()=>context.applyAvailableTestUpdate(false)};
 }
 test('startup checks once, no periodic or resume update handlers, versioned assets agree',()=>{
  assert.equal((html.match(/checkForTestUpdate\(true\)/g)||[]).length,1);
@@ -119,4 +122,40 @@ test('failed or mixed download leaves active offline release usable',async()=>{
  await assert.rejects(w.context.activateRelease(version+1));
  w.state.htmlVersion=null;await w.context.stageRelease(version+1);
  assert.equal(await w.context.activeVersion(),version+1);
+});
+
+test('IPA file runtime checks fresh versions through its native bridge, not the browser network flag',async()=>{
+ const p=fakePage({native:true,worker:false});
+ p.context.navigator.onLine=false;
+ await p.check(false);
+ assert.equal(p.nodes.get('updateStatus').textContent,'Atualizado');
+ assert.equal(p.requests.length,1);
+ assert.equal(new URL(p.requests[0].url).protocol,'file:');
+ assert.equal(p.nativeReloads.length,0);
+ p.state.remote=version+1;
+ await p.check(false);
+ assert.equal(p.nodes.get('updateAppBtn').disabled,false);
+ await p.apply();
+ assert.deepEqual(p.messages,['STATUS','DOWNLOAD_UPDATE','ACTIVATE_UPDATE']);
+ assert.deepEqual(p.nativeReloads,[true]);
+ assert.equal(p.reloads.length,0);
+});
+test('IPA startup stages and activates safely, native reload only after complete activation',async()=>{
+ let p=fakePage({native:true,worker:false,remote:version+1});
+ await p.check(true);assert.deepEqual(p.messages,['STATUS','DOWNLOAD_UPDATE','ACTIVATE_UPDATE']);
+ assert.equal(p.nativeReloads.length,1);
+ p=fakePage({native:true,worker:false,remote:version+1});p.state.fail='DOWNLOAD_UPDATE';
+ await p.check(true);assert.equal(p.nativeReloads.length,0);assert.equal(p.reloads.length,0);
+ assert.match(p.nodes.get('updateStatus').textContent,/indisponível/);
+ p=fakePage({native:true,worker:false,remote:version+1});p.state.interactOnDownload=true;
+ await p.check(true);assert.deepEqual(p.messages,['STATUS','DOWNLOAD_UPDATE']);assert.equal(p.nativeReloads.length,0);
+ p=fakePage({native:true,worker:false,remote:version+1});p.state.fail='marker';
+ await p.check(true);assert.match(p.nodes.get('updateStatus').textContent,/Não foi possível verificar/);
+ assert.equal(p.nativeReloads.length,0);
+});
+test('ordinary file URLs without the actual native bridge remain blocked',async()=>{
+ const p=fakePage({file:true,remote:version+1});
+ await p.check(false);assert.equal(p.requests.length,0);
+ assert.match(p.nodes.get('updateStatus').textContent,/Não foi possível verificar/);
+ assert.equal(p.nodes.get('updateAppBtn').disabled,true);
 });
