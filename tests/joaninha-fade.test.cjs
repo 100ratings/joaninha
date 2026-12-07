@@ -228,18 +228,10 @@ test('direct native WKWebView handler wins even without the legacy bridge marker
  assert.deepEqual(f.nativeCalls,['prepare','step','step']);assert.deepEqual(f.vibrationCalls,[]);
  e.emit('animationend',{target:e,animationName:'joaninhaWalk'});
  assert.deepEqual(f.nativeCalls,['prepare','step','step','stop']);
- assert.match(html,/id="joaninhaHapticTest" hidden/);
 });
-test('secret update tab sends an explicit native vibration test and reports the reply',async()=>{
- const f=setup({direct:true});
- const nodes={joaninhaHapticTest:new Element(),joaninhaHapticTestBtn:new Element(),joaninhaHapticStatus:new Element()};
- f.context.$=id=>nodes[id];f.context.showJoaninhaHapticTest();
- assert.equal(nodes.joaninhaHapticTest.hidden,false);assert.equal(f.nativeCalls.length,0);
- await f.context.testJoaninhaHaptic();
- assert.deepEqual(f.nativeCalls,['test']);assert.match(nodes.joaninhaHapticStatus.textContent,/Comando nativo confirmado.*motor háptico disponível/);
- assert.equal(nodes.joaninhaHapticTestBtn.disabled,false);
- assert.equal(f.timers.size,0);
- const web=setup();web.context.$=id=>nodes[id];web.context.showJoaninhaHapticTest();
- assert.equal(nodes.joaninhaHapticTest.hidden,true);
- await web.context.testJoaninhaHaptic();assert.match(nodes.joaninhaHapticStatus.textContent,/não possui o módulo/);
+test('vibration test UI and its handlers are removed without affecting the native walk',()=>{
+ assert.doesNotMatch(html,/joaninhaHapticTest|joaninhaHapticStatus|showJoaninhaHapticTest|testJoaninhaHaptic|Testar vibração/);
+ assert.match(html,/nativeHaptic\('step'\)/);
+ assert.match(html,/nativeHaptic\('prepare'\)/);
+ assert.match(html,/nativeHaptic\('stop'\)/);
 });
