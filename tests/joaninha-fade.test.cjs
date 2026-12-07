@@ -7,8 +7,9 @@ const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),
 const source=html.slice(html.indexOf(' let joaninhaFade=null;'),html.indexOf(' function setWordListIndicator('));
 class Element {
  constructor(top=0,bottom=800){
-  this.bounds={top,bottom,height:bottom-top};
+  this.bounds={top,bottom,height:bottom-top,left:0,right:428,width:428};
   this.children=[];this.dataset={};this.textContent='';this.handlers=new Map();
+  const values=new Map();this.style={setProperty:(key,value)=>values.set(key,value),getPropertyValue:key=>values.get(key)||'',removeProperty:key=>values.delete(key)};
   const classes=this.classes=new Set();
   this.classList={add:(...names)=>names.forEach(n=>classes.add(n)),remove:(...names)=>names.forEach(n=>classes.delete(n)),contains:n=>classes.has(n)};
  }
@@ -17,17 +18,18 @@ class Element {
  get className(){return [...this.classes].join(' ');}
  set className(value){this.classes.clear();for(const name of value.split(/\s+/))if(name)this.classes.add(name);}
  replaceChildren(...children){this.children=children;this.text='';}
+ appendChild(child){this.children.push(child);}
  getBoundingClientRect(){return this.bounds;}
  addEventListener(type,fn){if(!this.handlers.has(type))this.handlers.set(type,new Set());this.handlers.get(type).add(fn);}
  removeEventListener(type,fn){this.handlers.get(type)?.delete(fn);}
- emit(type){for(const fn of [...(this.handlers.get(type)||[])])fn();}
+ emit(type,event){for(const fn of [...(this.handlers.get(type)||[])])fn(event);}
  querySelector(selector){return selector==='.word'?this.children[1]:selector==='.joaninha-emoji'?this.children.find(n=>n.classList?.contains('joaninha-emoji'))??null:null;}
 }
 function setup({position=98,category='animais',forced=true,item='Joaninha 🐞',marker=true,allowed=true,scene='end'}={}){
  let now=0,seq=0;const timers=new Map(),frames=new Map();
  const window=new Element(),document=new Element();
  document.hidden=false;document.body=new Element();document.createElement=()=>new Element();document.createTextNode=text=>({textContent:text});
- window.visualViewport=new Element();window.visualViewport.offsetTop=0;window.visualViewport.height=800;
+ window.visualViewport=new Element();window.visualViewport.offsetTop=0;window.visualViewport.height=800;window.visualViewport.offsetLeft=0;window.visualViewport.width=428;
  const scroller=new Element(),header=new Element(0,85),composer=new Element(700,760),target=new Element();
  const ordered=Array.from({length:100},(_,i)=>'animal '+(i+1));ordered[position-1]=item;
  const active={category,gridApplied:forced,forcePosition:position,quantity:100,items:[item],ordered,token:1};
@@ -49,7 +51,7 @@ function setup({position=98,category='animais',forced=true,item='Joaninha 🐞',
  const scroll=()=>{scroller.emit('scroll');flush();};
  const word=i=>target.children[i-1].children[1];
  const emoji=i=>word(i).querySelector('.joaninha-emoji');
- const faded=i=>!!(emoji(i)?.classList.contains('joaninha-fading')||emoji(i)?.classList.contains('joaninha-vanished'));
+ const faded=i=>!!(emoji(i)?.classList.contains('joaninha-walking')||emoji(i)?.classList.contains('joaninha-vanished'));
  const sync=()=>{context.syncJoaninhaFade();flush();};
  const move=next=>{
   const old=active.forcePosition,other=active.ordered[next-1];
@@ -58,7 +60,7 @@ function setup({position=98,category='animais',forced=true,item='Joaninha 🐞',
   delete target.children[old-1].dataset.forceIndex;target.children[next-1].dataset.forceIndex=String(next);
   active.forcePosition=next;active.gridApplied=true;sync();
  };
- return {active,target,context,scroller,window,document,timers,frames,tick,place,scroll,word,emoji,faded,sync,move,
+ return {active,target,context,scroller,window,document,timers,frames,tick,flush,place,scroll,word,emoji,faded,sync,move,
   stop:()=>context.stopJoaninhaFade(), controller:()=>context.controller()};
 }
 test('only actual primary ladybug force in original animais catalog is eligible',()=>{
@@ -70,15 +72,17 @@ test('only actual primary ladybug force in original animais catalog is eligible'
  }
  const f=setup();f.active.ordered[97]='Gato 🐱';f.place(98,200);f.sync();assert.equal(f.controller(),null);
 });
-test('first fully visible frame starts exactly one five-second timer, never resets when scrolling away',()=>{
+test('five consecutive seconds of full visibility, resets offscreen but not while still visible',()=>{
  const f=setup();f.sync();assert.equal(f.emoji(98).textContent,'🐞');assert.equal(f.word(98).children[0].textContent,'Joaninha ');assert.equal(f.faded(98),false);f.tick(20000);assert.equal(f.timers.size,0);
  f.place(98,75,96);f.scroll();assert.equal(f.timers.size,0); // covered by header
  f.place(98,690,711);f.scroll();assert.equal(f.timers.size,0); // covered by composer
  f.place(98,200);f.scroll();assert.equal(f.timers.size,1);
- f.tick(2000);f.place(98,1000);f.scroll();f.tick(2000);f.place(98,400);f.scroll();
- f.tick(999);assert.equal(f.faded(98),false);f.tick(1);assert.equal(f.faded(98),true);
- assert.ok(f.emoji(98).classList.contains('joaninha-fading'));
- assert.equal(f.word(98).classList.contains('joaninha-fading'),false);
+ f.tick(2000);f.place(98,1000);f.scroll();assert.equal(f.timers.size,0);
+ f.tick(6000);assert.equal(f.faded(98),false);f.place(98,400);f.scroll();
+ f.tick(2000);f.place(98,250);f.scroll();assert.equal(f.timers.size,1);
+ f.tick(2999);assert.equal(f.faded(98),false);f.tick(1);assert.equal(f.faded(98),true);
+ assert.ok(f.emoji(98).classList.contains('joaninha-walking'));
+ assert.equal(f.word(98).classList.contains('joaninha-walking'),false);
  assert.equal(f.word(98).children[0].textContent,'Joaninha ');
  assert.equal(f.target.children[97].children[0].textContent,'98.');
  assert.equal(f.word(98).textContent,'Joaninha 🐞');
@@ -86,6 +90,12 @@ test('first fully visible frame starts exactly one five-second timer, never rese
  for(let i=1;i<=100;i++)if(i!==98){assert.equal(f.faded(i),false);assert.equal(f.emoji(i),null);}
  f.place(98,1000);f.scroll();f.tick(10000);f.place(98,200);f.scroll();
  assert.equal(f.faded(98),true);assert.equal(f.timers.size,0);assert.equal(f.frames.size,0);
+ assert.equal(f.emoji(98).style.getPropertyValue('--joaninha-distance'),'444px');
+ const outer=f.emoji(98);
+ outer.emit('animationend',{target:outer.children[0],animationName:'joaninhaSteps'});assert.ok(outer.classList.contains('joaninha-walking'));
+ outer.emit('animationend',{target:outer,animationName:'joaninhaWalk'});
+ assert.ok(outer.classList.contains('joaninha-vanished'));assert.ok(!outer.classList.contains('joaninha-walking'));
+ assert.equal(outer.style.getPropertyValue('--joaninha-distance'),'');
  for(const handlers of f.scroller.handlers.values())assert.equal(handlers.size,0);
 });
 test('already visible force, first and last positions, and hidden page handling',()=>{
@@ -104,19 +114,27 @@ test('cancelling or starting another conversation clears pending timer and obser
 });
 test('Grid force movement does not hide another animal or restart a triggered effect',()=>{
  const f=setup({forced:false});f.sync();assert.equal(f.controller(),null);
- f.place(98,200);f.move(98);f.tick(2000);f.move(80);f.tick(2999);
+ f.place(98,200);f.move(98);f.tick(2000);f.move(80);f.tick(6000);
  assert.equal(f.faded(80),false);assert.equal(f.faded(98),false);
+ f.place(80,200);f.scroll();f.tick(4999);assert.equal(f.faded(80),false);
  f.tick(1);assert.equal(f.faded(80),true);assert.equal(f.faded(98),false);
  f.move(45);assert.equal(f.faded(80),false);assert.equal(f.faded(45),true);
  assert.ok(f.emoji(45).classList.contains('joaninha-vanished'));
  assert.equal(f.emoji(80),null);assert.equal(f.word(45).children[0].textContent,'Joaninha ');
  assert.equal(f.timers.size,0);
 });
-test('only the prepared emoji fades through explicit two-second keyframes; word, number and 10k indicator unchanged',()=>{
- assert.match(html,/#list \.word \.joaninha-emoji\{display:inline-block;opacity:1;will-change:opacity\}/);
- assert.match(html,/@keyframes joaninhaEmojiDisappear\{from\{opacity:1\}to\{opacity:0\}\}/);
- assert.match(html,/#list \.word \.joaninha-emoji\.joaninha-fading\{opacity:0;animation:joaninhaEmojiDisappear 2s ease-in-out both\}/);
- assert.doesNotMatch(html,/\.word\.joaninha-(?:fading|vanished)/);
+test('layout shifts and a hidden app break the five-second visibility period',()=>{
+ const f=setup({position:13});f.place(13,200);f.sync();f.tick(2500);
+ f.place(13,710);f.flush();assert.equal(f.timers.size,0);f.tick(6000);assert.equal(f.faded(13),false);
+ f.place(13,200);f.scroll();f.tick(2500);f.document.hidden=true;f.document.emit('visibilitychange');
+ assert.equal(f.timers.size,0);f.tick(3000);f.document.hidden=false;f.document.emit('visibilitychange');f.flush();
+ f.tick(4999);assert.equal(f.faded(13),false);f.tick(1);assert.equal(f.faded(13),true);
+});
+test('walk translates and wobbles only the emoji, then clips outside the right edge, without a fade',()=>{
+ assert.match(html,/#list \.word \.joaninha-emoji\.joaninha-walking\{[^}]*animation:joaninhaWalk var\(--joaninha-duration,3\.4s\) linear both\}/);
+ assert.match(html,/@keyframes joaninhaWalk\{[\s\S]*?100%\{transform:translate3d\(var\(--joaninha-distance\),0,0\);visibility:hidden\}/);
+ assert.match(html,/@keyframes joaninhaSteps\{[\s\S]*?rotate\(61deg\)/);
+ assert.doesNotMatch(html,/joaninhaEmojiDisappear|\.word\.joaninha-(?:walking|vanished)/);
  assert.match(html,/#more circle:first-child\{opacity:1;transition:none\}/);
  assert.doesNotMatch(source,/scrollTop\s*=/);
  assert.match(source,/word.replaceChildren\(document.createTextNode\(parts\[1\]\),emoji\)/);
