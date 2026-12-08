@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ChatGPT">
-<link rel="manifest" href="./manifest.webmanifest?v=188">
-<link rel="apple-touch-icon" href="./icon-192.png?v=188">
+<link rel="manifest" href="./manifest.webmanifest?v=189">
+<link rel="apple-touch-icon" href="./icon-192.png?v=189">
 <title>ChatGPT</title>
 <script>
 /* Restore the chosen appearance before the first paint. */
@@ -1177,7 +1177,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    </div>
    <div id="peekTabUpdates" role="tabpanel" aria-labelledby="peekTabUpdatesButton">
     <div class="peek-hint">Versão instalada</div>
-    <div id="updateVersionText" class="update-version">V188</div>
+    <div id="updateVersionText" class="update-version">V189</div>
     <div id="updateStatus" class="update-status" role="status" aria-live="polite">Verificando…</div>
     <div class="update-buttons">
      <button id="checkUpdatesBtn" type="button">Verificar</button>
@@ -1219,10 +1219,10 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   </section>
  </main>
 </div>
-<script src="./chat-test-gpt-2-diag.js?v=188"></script>
-<script src="./joaninha-list-manager.js?v=188"></script>
-<script src="./joaninha-work-config.js?v=188"></script>
-<script src="./joaninha-palavras.js?v=188"></script>
+<script src="./chat-test-gpt-2-diag.js?v=189"></script>
+<script src="./joaninha-list-manager.js?v=189"></script>
+<script src="./joaninha-work-config.js?v=189"></script>
+<script src="./joaninha-palavras.js?v=189"></script>
 <script>
 (function(){
  'use strict';
@@ -1538,7 +1538,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
    throw Error('lista offline indisponível');
   const offlineHint=navigator.onLine===false?'&offline=1':'';
-  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=188&ts='+Date.now()+offlineHint,{cache:'no-store'});
+  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=189&ts='+Date.now()+offlineHint,{cache:'no-store'});
   if(!response.ok)throw Error('lista nao disponivel');
   const raw=await response.text();
   return raw.replace(/^\uFEFF/,'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
@@ -1878,7 +1878,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(out.some(item=>item===undefined))throw Error('lista preparada incompleta');
   return {ordered:out,reservedPosition:position};
  }
- const GPT_TEST_VERSION=188;
+ const GPT_TEST_VERSION=189;
  let scene='home', keyboard=false, draft='', drawer=false, generating=false, timer=null, longTimer=null, wasLong=false;
  // The number grid owns its own input state, independent of secret keyboard typing.
  let numberGridVisible=false,gridDigits='',gridGesture=null;
@@ -2336,7 +2336,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    wordCorpusPromise=(async()=>{
     if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
      throw Error('Vocabulário offline indisponível');
-    const response=await fetch('./joaninha-palavras-ptbr.txt?v=188');
+    const response=await fetch('./joaninha-palavras-ptbr.txt?v=189');
     if(!response.ok)throw Error('Vocabulário indisponível');
     return JoaninhaWords.cleanWords(await response.text());
    })().catch(error=>{wordCorpusPromise=null;throw error;});
@@ -3516,7 +3516,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   secretPeek.textContent='';
  }
  function fitQpWordPeek(displayed){
-  if(!qpWordInput||!displayed.includes(' '))return;
+  if(!qpWordInput||displayed.length<=1)return;
   secretPeek.classList.add('peek-qp-word');
   // Measure without a previous offset, keeping the configured anchor unless
   // the growing word is wider than the remaining viewport on the right.
@@ -3530,7 +3530,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(qpWordInput){
    if(qpWordInput.position===null)return null;
    const word=(qpWordInput.word+(qpWordInput.pendingQ||'')).toLocaleUpperCase('pt-BR');
-   return String(qpWordInput.position)+(word?' '+word:'');
+   return String(qpWordInput.position)+word;
   }
   if(!secretDigits.length)return null;
   if(doubleForceEnabled)return secretDigits.concat(secondSecretDigits).join('');
