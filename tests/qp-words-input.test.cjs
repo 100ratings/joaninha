@@ -139,23 +139,23 @@ test('QP Peek shows exact uppercase typed word live and restarts five seconds wh
  const p=fixture();p.type('qpp');assert.equal(p.ctx.secretPeek.textContent,'3');
  let timer=p.ctx.secretPeekTimer;
  for(const [i,key] of [...'garrafa'].entries()){
-  p.type(key);assert.equal(p.ctx.secretPeek.textContent,'3 '+'GARRAFA'.slice(0,i+1));
+  p.type(key);assert.equal(p.ctx.secretPeek.textContent,'3'+'GARRAFA'.slice(0,i+1));
   assert.notEqual(p.ctx.secretPeekTimer,timer);assert.equal(p.timeouts.has(timer),false);
   timer=p.ctx.secretPeekTimer;assert.equal(p.timeouts.get(timer).ms,5000);
   assert.equal(p.classes.has('visible'),true);assert.equal(p.classes.has('peek-four-digits'),false);
   assert.equal(p.styles['--qp-peek-edge'],'0px');
  }
- p.type('q');assert.equal(p.ctx.secretPeek.textContent,'3 GARRAFAQ');
- p.type('p');assert.equal(p.ctx.secretPeek.textContent,'3 GARRAFA');assert.equal(p.ctx.quickPeekValue(),'3 GARRAFA');
+ p.type('q');assert.equal(p.ctx.secretPeek.textContent,'3GARRAFAQ');
+ p.type('p');assert.equal(p.ctx.secretPeek.textContent,'3GARRAFA');assert.equal(p.ctx.quickPeekValue(),'3GARRAFA');
  timer=p.ctx.secretPeekTimer;p.type('abc');assert.equal(p.ctx.secretPeekTimer,timer);
  p.timeouts.get(timer).fn();assert.equal(p.classes.has('visible'),false);assert.equal(p.ctx.secretPeek.textContent,'');
- assert.equal(p.ctx.quickPeekValue(),'3 GARRAFA');
+ assert.equal(p.ctx.quickPeekValue(),'3GARRAFA');
 });
 test('QP Peek corrects typos, preserves accents, and only offsets for viewport clipping',()=>{
  const p=fixture();p.type('qpkágu');p.setRight(411);p.type('x');
- assert.equal(p.ctx.secretPeek.textContent,'5 ÁGUX');
+ assert.equal(p.ctx.secretPeek.textContent,'5ÁGUX');
  assert.equal(p.styles['--qp-peek-edge'],'-13px');
- p.back();p.setRight(395);p.type('a');assert.equal(p.ctx.secretPeek.textContent,'5 ÁGUA');
+ p.back();p.setRight(395);p.type('a');assert.equal(p.ctx.secretPeek.textContent,'5ÁGUA');
  assert.equal(p.styles['--qp-peek-edge'],'0px');
  p.input(null,'deleteContentBackward',[0,p.ctx.draft.length]);assert.equal(p.ctx.secretPeek.textContent,'');
  assert.equal(p.classes.has('peek-qp-word'),false);assert.equal(p.styles['--qp-peek-edge'],undefined);
