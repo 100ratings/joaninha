@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ChatGPT">
-<link rel="manifest" href="./manifest.webmanifest?v=186">
-<link rel="apple-touch-icon" href="./icon-192.png?v=186">
+<link rel="manifest" href="./manifest.webmanifest?v=187">
+<link rel="apple-touch-icon" href="./icon-192.png?v=187">
 <title>ChatGPT</title>
 <script>
 /* Restore the chosen appearance before the first paint. */
@@ -1175,7 +1175,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    </div>
    <div id="peekTabUpdates" role="tabpanel" aria-labelledby="peekTabUpdatesButton">
     <div class="peek-hint">Versão instalada</div>
-    <div id="updateVersionText" class="update-version">V186</div>
+    <div id="updateVersionText" class="update-version">V187</div>
     <div id="updateStatus" class="update-status" role="status" aria-live="polite">Verificando…</div>
     <div class="update-buttons">
      <button id="checkUpdatesBtn" type="button">Verificar</button>
@@ -1217,10 +1217,10 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   </section>
  </main>
 </div>
-<script src="./chat-test-gpt-2-diag.js?v=186"></script>
-<script src="./joaninha-list-manager.js?v=186"></script>
-<script src="./joaninha-work-config.js?v=186"></script>
-<script src="./joaninha-palavras.js?v=186"></script>
+<script src="./chat-test-gpt-2-diag.js?v=187"></script>
+<script src="./joaninha-list-manager.js?v=187"></script>
+<script src="./joaninha-work-config.js?v=187"></script>
+<script src="./joaninha-palavras.js?v=187"></script>
 <script>
 (function(){
  'use strict';
@@ -1536,7 +1536,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
    throw Error('lista offline indisponível');
   const offlineHint=navigator.onLine===false?'&offline=1':'';
-  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=186&ts='+Date.now()+offlineHint,{cache:'no-store'});
+  const response=await fetch('chat-test-gpt-2-listas/'+encodeURIComponent(category)+'.txt?v=187&ts='+Date.now()+offlineHint,{cache:'no-store'});
   if(!response.ok)throw Error('lista nao disponivel');
   const raw=await response.text();
   return raw.replace(/^\uFEFF/,'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
@@ -1876,7 +1876,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(out.some(item=>item===undefined))throw Error('lista preparada incompleta');
   return {ordered:out,reservedPosition:position};
  }
- const GPT_TEST_VERSION=186;
+ const GPT_TEST_VERSION=187;
  let scene='home', keyboard=false, draft='', drawer=false, generating=false, timer=null, longTimer=null, wasLong=false;
  // The number grid owns its own input state, independent of secret keyboard typing.
  let numberGridVisible=false,gridDigits='',gridGesture=null;
@@ -1904,13 +1904,14 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  const FIRST_DIGIT_KEY=['q','i','o','p','j','k','l','b','n','m'];
  let doubleForceEnabled=false,secondSecretDigits=[],dualTypedKeys=[];
  let secretMode=false,secretDigits=[],secretPeekTimer=null,lastSecretPosition=null;
+ let qpWordInput=null;
  let lastSecretPeekCode=null,quickPeekPointer=null;
  // Retain the last COMPLETE secret code across ordinary chats, navigation,
  // reopening the PWA and temporary peek visibility changes.
  const LAST_SECRET_PEEK_KEY='joaninha-last-secret-peek-v1';
  function rememberLastSecretPeek(code){
   const value=String(code);
-  if(!/^(?:\d{2}|\d{4}|100)$/.test(value))return false;
+  if(!/^(?:[1-6]|\d{2}|\d{4}|100)$/.test(value))return false;
   lastSecretPeekCode=value;
   lastSecretPosition=value.length===4?(Number(value.slice(0,2))||100):
    value==='100'?100:Number(value);
@@ -2333,24 +2334,24 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
    wordCorpusPromise=(async()=>{
     if(navigator.onLine===false&&!navigator.serviceWorker?.controller)
      throw Error('Vocabulário offline indisponível');
-    const response=await fetch('./joaninha-palavras-ptbr.txt?v=186');
+    const response=await fetch('./joaninha-palavras-ptbr.txt?v=187');
     if(!response.ok)throw Error('Vocabulário indisponível');
     return JoaninhaWords.cleanWords(await response.text());
    })().catch(error=>{wordCorpusPromise=null;throw error;});
   }
   return wordCorpusPromise;
  }
- async function resolveWordList(request,position,secondary){
+ async function resolveWordList(request,position,secondary,typedWord=null){
   if(secondary!==null)throw Error('A lista de palavras usa uma única posição');
   if(position!==null&&(!Number.isInteger(position)||position<1||position>JoaninhaWords.MAX_POSITION))
    throw Error('Posição de letra inválida');
   const manualSnapshot=pendingManualInject;
   const corpus=await loadWordCorpus();
   // Normal requests stay fully random; without a code, never read Inject or consume $$$.
-  const secret=position===null?null:
+  const secret=position===null?null:typedWord!==null?typedWord:
    (await replaceInjectMarkers(['$$$'],'palavrasaleatorias',manualSnapshot))[0];
   const prepared=JoaninhaWords.prepare(corpus,request.quantity,secret,position);
-  return {prepared,manualVersion:position!==null&&manualSnapshot!==null?manualSnapshot.version:null};
+  return {prepared,manualVersion:position!==null&&typedWord===null&&manualSnapshot!==null?manualSnapshot.version:null};
  }
  function disposeReplyOpening(){
   if(openingReplyList){openingReplyList.dispose();openingReplyList=null;}
@@ -2503,7 +2504,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   diag.event('grid-force-moved',{position,changed:changed.length});
   return true;
  }
- async function startReply(message,forcedPosition=null,options=null,secondaryPosition=null){
+ async function startReply(message,forcedPosition=null,options=null,secondaryPosition=null,typedWord=null){
   const token=++replyToken;
   stopJoaninhaFade();
   aiReplyController?.abort();aiReplyController=null;shitbotPending=null;
@@ -2555,7 +2556,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
     }
    }
    if(request?.candidates[0].file==='palavrasaleatorias'){
-    const result=await resolveWordList(request,forcedPosition,secondaryPosition);
+    const result=await resolveWordList(request,forcedPosition,secondaryPosition,typedWord);
     await thinkingFinished;
     if(token!==replyToken)return;
     app.classList.add('word-list-mode');
@@ -2707,7 +2708,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   caretPos=Math.max(0,Math.min(draft.length,caretPos));
   beforeSpan.textContent=draft.slice(0,caretPos);
   afterSpan.textContent=draft.slice(caretPos);
-  placeholder.textContent=temporaryChat?(secretMode||numberGridVisible?'Chat temporário.':'Chat temporário'):(numberGridVisible?'Perguntar ao ChatGPT .':secretMode?'Perguntar ao ChatGPT.':'Perguntar ao ChatGPT');
+  placeholder.textContent=temporaryChat?(secretMode||numberGridVisible?'Chat temporário.':'Chat temporário'):(numberGridVisible||qpWordInput?'Perguntar ao ChatGPT .':secretMode?'Perguntar ao ChatGPT.':'Perguntar ao ChatGPT');
   placeholder.hidden=!!draft;
   syncNativeInput();
   resizeComposer();
@@ -3078,7 +3079,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   $('activationPreviewLower').style.display='none';
   $('peekPanel').setAttribute('aria-hidden','true');
   clearSecretPeek();
-  if(peekVisibleBefore&&secretMode&&secretDigits.length)showSecretPeek();
+  if(peekVisibleBefore&&((secretMode&&secretDigits.length)||qpWordInput?.position))showSecretPeek();
   if(peekKeyboardBefore)setKeyboard(true,'peek-panel-close');
   diag.event('peek-panel-close');
  }
@@ -3234,7 +3235,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  }
  function setDoubleForceEnabled(enabled){
   const next=Boolean(enabled);
-  if(next&&numberGridVisible)return false;
+  if(next&&(numberGridVisible||qpWordInput))return false;
   if(next===doubleForceEnabled)return true;
   if(next&&(draft.length>2||(!secretMode&&draft.length)))return false;
   // Direct activation also arms the secret input on an empty composer.
@@ -3253,6 +3254,107 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   diag.event('double-force-mode',{enabled:next});
   return true;
  }
+ // QP input is independent of the normal code, grid, double force and manual input.
+ const QP_PROMPT='Liste dez mil palavras aleatórias';
+ function newQpWordInput(initialQ){
+  return {initialQ,position:null,word:'',pendingQ:false,finished:false,steps:2,history:[]};
+ }
+ function qpWordReady(state){
+  return state.finished&&state.position!==null&&state.word.trim().length>0&&state.steps>=QP_PROMPT.length;
+ }
+ function qpWordStep(state,key){
+  // A snapshot per accepted keystroke gives deterministic backspace, including
+  // the position and both terminator keys. Never store the word in the DOM.
+  if(!/^\p{L}$|^[ -]$/u.test(key))return state;
+  const next={...state,history:state.history.concat({...state,history:undefined})};
+  const lower=key.toLocaleLowerCase('pt-BR');
+  if(state.position===null){
+   const position=secretDigit(key);
+   if(position<1||position>6)return state;
+   next.position=position;
+  }else if(!state.finished){
+   if(state.pendingQ&&lower==='p'){
+    if(!state.word.trim())return state;
+    next.pendingQ=false;
+    next.finished=true;
+   }else{
+    const prefix=state.pendingQ||'';
+    next.pendingQ=lower==='q'?key:false;
+    next.word=state.word+prefix+(next.pendingQ?'':key);
+    if(next.word.length>32)return state;
+   }
+  }else if(state.steps>=QP_PROMPT.length)return state;
+  next.steps=Math.min(QP_PROMPT.length,state.steps+1);
+  return next;
+ }
+ function qpWordBackspace(state){
+  if(!state.history.length)return null;
+  const history=state.history.slice(0,-1);
+  return {...state.history[state.history.length-1],history};
+ }
+ function setQpKeyboard(active){
+  // Only the masked input changes keyboard options; the original settings
+  // are restored immediately on leaving it, including normal autocorrection.
+  nativeInput.setAttribute('autocorrect',active?'off':'on');
+  nativeInput.setAttribute('autocomplete',active?'off':'on');
+  nativeInput.spellcheck=!active;
+ }
+ function clearQpWordInput(){
+  if(!qpWordInput)return;
+  qpWordInput=null;
+  setQpKeyboard(false);
+  clearSecretPeek();
+ }
+ function updateQpWordInput(next){
+  const previous=qpWordInput;
+  if(!next){
+   const first=previous?.initialQ||'';
+   clearQpWordInput();
+   draft=first;caretPos=draft.length;updateComposer();return;
+  }
+  qpWordInput=next;
+  draft=QP_PROMPT.slice(0,next.steps);caretPos=draft.length;
+  if(previous?.position!==next.position){
+   if(next.position!==null){
+    rememberLastSecretPeek(String(next.position));
+    showSecretPeek();
+   }else clearSecretPeek();
+  }
+  updateComposer();
+ }
+ function qpCanStart(old,incoming,type,edit){
+  return !secretMode&&!numberGridVisible&&!temporaryChat&&!generating&&
+   (scene==='home'||scene==='end')&&/^q$/i.test(old)&&/^qp$/i.test(incoming)&&
+   type==='insertText'&&(!edit||(edit.start===1&&edit.end===1));
+ }
+ function handleQpNativeEdit(old,incoming,type,edit){
+  if(!qpWordInput){
+   if(!qpCanStart(old,incoming,type,edit))return false;
+   setQpKeyboard(true);
+   updateQpWordInput(newQpWordInput(old));
+   return true;
+  }
+  // Only raw single-key input is accepted. Native prediction, paste and
+  // replacement events must never silently change the secret word.
+  if(type.startsWith('delete')){
+   if(edit?.start===0&&edit.end===old.length){
+    clearQpWordInput();draft='';caretPos=0;updateComposer();
+   }else if(!edit||edit.start===old.length&&edit.end===old.length){
+    updateQpWordInput(qpWordBackspace(qpWordInput));
+   }else updateComposer();
+   return true;
+  }
+  if(type==='insertText'&&(!edit||edit.start===old.length&&edit.end===old.length)){
+   const key=(typeof edit?.data==='string'?edit.data:
+    incoming.startsWith(old)?incoming.slice(old.length):'').normalize('NFC');
+   if(Array.from(key).length===1){
+    updateQpWordInput(qpWordStep(qpWordInput,key));
+    return true;
+   }
+  }
+  // Resync the masked textarea even for a non-cancelable replacement.
+  caretPos=old.length;updateComposer();return true;
+ }
  // Keep the iPhone's autocorrection, predictions and spellchecking enabled.
  // Only a deliberate edit/deletion of the two visible prefix characters may
  // change the two hidden digits. A suggestion or replacement cannot do so.
@@ -3262,6 +3364,9 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  nativeInput.addEventListener('beforeinput',e=>{
   lastNativeEdit={type:e.inputType||'',data:e.data,
    start:nativeInput.selectionStart,end:nativeInput.selectionEnd};
+  if(qpWordInput&&!e.inputType?.startsWith('delete')&&e.inputType!=='insertText'){
+   if(e.cancelable)e.preventDefault();
+  }
   // When just one code letter has been entered, do not let a suggestion
   // supply the second secret key. Only an actual typed letter may do so.
   if(secretMode&&(secretDigits.length<2||(doubleForceEnabled&&secondSecretDigits.length<2))&&
@@ -3277,6 +3382,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   const edit=lastNativeEdit;
   lastNativeEdit=null;
   const type=e.inputType||edit?.type||'';
+  if(handleQpNativeEdit(old,incoming,type,edit))return;
   if(!secretMode){
    draft=incoming;caretPos=inputCaret;updateComposer();return;
   }
@@ -3386,7 +3492,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  });
  nativeInput.addEventListener('select',()=>{
   if(document.activeElement!==nativeInput||nativeInput.value!==draft)return;
-  const position=nativeInput.selectionStart;
+  const position=qpWordInput?draft.length:nativeInput.selectionStart;
   if(position!==caretPos){caretPos=position;updateComposer();}
  });
  function forcedSecretPosition(){
@@ -3403,6 +3509,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   secretPeek.textContent='';
  }
  function currentSecretPeekCode(){
+  if(qpWordInput)return qpWordInput.position===null?null:String(qpWordInput.position);
   if(!secretDigits.length)return null;
   if(doubleForceEnabled)return secretDigits.concat(secondSecretDigits).join('');
   // Single mode keeps its established 00 => 100 representation.
@@ -3446,6 +3553,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  }
  function setSecretMode(enabled){
   if(enabled&&draft.length)return false;
+  if(qpWordInput){clearQpWordInput();draft='';caretPos=0;}
   secretMode=!!enabled;secretDigits=[];secondSecretDigits=[];dualTypedKeys=[];clearSecretPeek();
   // Choosing the normal (left) input must also clear the double-force meter.
   if(!secretMode&&doubleForceEnabled)setDoubleForceEnabled(false);
@@ -3516,21 +3624,23 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
   if(scene==='thinking'||scene==='list'){cancelReply();showScene('end');return;}
   if(generating||(secretMode&&(secretDigits.length!==2||
       (doubleForceEnabled&&secondSecretDigits.length!==2))))return;
+  if(qpWordInput&&!qpWordReady(qpWordInput))return;
   if(!draft.trim()){setKeyboard(true);return;}
   const message=draft.trim();
-  const position=secretMode?forcedSecretPosition():null;
+  const typedWord=qpWordInput?qpWordInput.word.trim():null;
+  const position=qpWordInput?qpWordInput.position:secretMode?forcedSecretPosition():null;
   const secondary=secretMode?forcedSecondPosition():null;
   if(secondary!==null&&secondary===position){
    diag.event('double-force-invalid',{reason:'same-position'});return;
   }
   // A normal message must NEVER wipe the most recent secret peek.
   if(position!==null)rememberLastSecretPeek(
-   secondary!==null?secretDigits.concat(secondSecretDigits).join(''):
+   qpWordInput?String(position):secondary!==null?secretDigits.concat(secondSecretDigits).join(''):
    secretDigits[0]===0&&secretDigits[1]===0?'100':secretDigits.join(''));
   // A real, valid send closes the native iPhone keyboard synchronously in
   // the user's gesture, before showing Thinking or streaming the answer.
   if(keyboard)setKeyboard(false,'message-sent');
-  startReply(message,position,null,secondary);
+  startReply(message,position,null,secondary,typedWord);
  }
  // Appearance settings are independent of the keyboard and magic state.
  const THEME_STORAGE_KEY='joaninha-appearance-v1';
@@ -4459,6 +4569,7 @@ html[data-theme="light"] .activation-modes button[aria-pressed="true"]{backgroun
  // The left meter stays visible; the idle blue voice button can also toggle Grid.
  function quickPeekValue(){
   // During entry show current digits, otherwise recall the last complete code.
+  if(qpWordInput)return currentSecretPeekCode();
   if(secretMode&&secretDigits.length)return currentSecretPeekCode();
   return lastSecretPeekCode||(lastSecretPosition===null?null:String(lastSecretPosition));
  }
