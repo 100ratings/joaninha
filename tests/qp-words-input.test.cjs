@@ -6,18 +6,21 @@ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const W=require('../joaninha-palavras.js');
 const take=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 const nativeCode=take(' let lastNativeEdit=null;'," nativeInput.addEventListener('focus'");
-const peekCode=take(' function currentSecretPeekCode(){',' // Identical five-second Peek');
+const peekCode=take(' function clearSecretPeek(){',' // Identical five-second Peek');
 function fixture(){
- const handlers={},attrs={},peek=[],sends=[],saved=[];
+ const handlers={},attrs={},peek=[],sends=[],saved=[],classes=new Set(),styles={},timeouts=new Map();
+ let clock=0,right=350;
  const nativeInput={value:'',selectionStart:0,selectionEnd:0,spellcheck:true,
   setAttribute:(k,v)=>attrs[k]=v,addEventListener:(type,fn)=>handlers[type]=fn};
  const ctx=vm.createContext({nativeInput,secretMode:false,numberGridVisible:false,temporaryChat:false,
   generating:false,scene:'home',draft:'',caretPos:0,qpWordInput:null,keyboard:true,
   secretDigits:[],secondSecretDigits:[],doubleForceEnabled:false,quickPeekPointer:null,lastSecretPeekCode:null,
-  lastSecretPosition:null,secretPeekTimer:null,secretPeek:{textContent:'',classList:{toggle(){},add(){},remove(){}}},
+  lastSecretPosition:null,secretPeekTimer:null,app:{getBoundingClientRect:()=>({right:400})},
+  secretPeek:{textContent:'',getBoundingClientRect:()=>({right}),style:{setProperty:(k,v)=>styles[k]=v,removeProperty:k=>delete styles[k]},
+   classList:{toggle(k,on){if(on)classes.add(k);else classes.delete(k);},add(...ks){ks.forEach(k=>classes.add(k));},remove(...ks){ks.forEach(k=>classes.delete(k));}}},
   SECRET_KEY_VALUES:{i:1,o:2,p:3,j:4,k:5,l:6,b:7,n:8,m:9},
-  rememberLastSecretPeek:code=>saved.push(code),clearSecretPeek:()=>peek.push(null),
-  diag:{event(){}},setTimeout:()=>1,clearTimeout(){},setKeyboard:v=>{ctx.keyboard=v},
+  rememberLastSecretPeek:code=>saved.push(code),
+  diag:{event(){}},setTimeout:(fn,ms)=>{const id=++clock;timeouts.set(id,{fn,ms});return id;},clearTimeout:id=>timeouts.delete(id),setKeyboard:v=>{ctx.keyboard=v},
   startReply:(...args)=>sends.push(args),forcedSecretPosition:()=>12,forcedSecondPosition:()=>null,
   updateComposer:()=>{nativeInput.value=ctx.draft;nativeInput.selectionStart=nativeInput.selectionEnd=ctx.caretPos;}
  });
@@ -46,7 +49,7 @@ function fixture(){
  const type=s=>Array.from(s).forEach(ch=>input(ch));
  const back=()=>input(null,'deleteContentBackward');
  const state=()=>ctx.qpWordInput;
- return {ctx,type,input,back,state,attrs,peek,sends,saved,nativeInput};
+ return {ctx,type,input,back,state,attrs,peek,sends,saved,nativeInput,classes,styles,timeouts,setRight:r=>right=r};
 }
 const prompt='Liste dez mil palavras aleatórias';
 test('q is ordinary, only deliberate qp at start activates; alternate case works',()=>{
@@ -130,4 +133,39 @@ test('source preserves independent legacy gestures, mask and send guards, and re
  assert.match(html,/if\(qpWordInput&&!qpWordReady\(qpWordInput\)\)return;/);
  assert.match(html,/if\(qpWordInput\)\{clearQpWordInput\(\);draft='';caretPos=0;\}/);
  assert.match(html,/pendingManualInject=\{text,version:\+\+manualInjectSequence\}/);
+});
+
+test('QP Peek shows exact uppercase typed word live and restarts five seconds while capturing',()=>{
+ const p=fixture();p.type('qpp');assert.equal(p.ctx.secretPeek.textContent,'3');
+ let timer=p.ctx.secretPeekTimer;
+ for(const [i,key] of [...'garrafa'].entries()){
+  p.type(key);assert.equal(p.ctx.secretPeek.textContent,'3 '+'GARRAFA'.slice(0,i+1));
+  assert.notEqual(p.ctx.secretPeekTimer,timer);assert.equal(p.timeouts.has(timer),false);
+  timer=p.ctx.secretPeekTimer;assert.equal(p.timeouts.get(timer).ms,5000);
+  assert.equal(p.classes.has('visible'),true);assert.equal(p.classes.has('peek-four-digits'),false);
+  assert.equal(p.styles['--qp-peek-edge'],'0px');
+ }
+ p.type('q');assert.equal(p.ctx.secretPeek.textContent,'3 GARRAFAQ');
+ p.type('p');assert.equal(p.ctx.secretPeek.textContent,'3 GARRAFA');assert.equal(p.ctx.quickPeekValue(),'3 GARRAFA');
+ timer=p.ctx.secretPeekTimer;p.type('abc');assert.equal(p.ctx.secretPeekTimer,timer);
+ p.timeouts.get(timer).fn();assert.equal(p.classes.has('visible'),false);assert.equal(p.ctx.secretPeek.textContent,'');
+ assert.equal(p.ctx.quickPeekValue(),'3 GARRAFA');
+});
+test('QP Peek corrects typos, preserves accents, and only offsets for viewport clipping',()=>{
+ const p=fixture();p.type('qpkágu');p.setRight(411);p.type('x');
+ assert.equal(p.ctx.secretPeek.textContent,'5 ÁGUX');
+ assert.equal(p.styles['--qp-peek-edge'],'-13px');
+ p.back();p.setRight(395);p.type('a');assert.equal(p.ctx.secretPeek.textContent,'5 ÁGUA');
+ assert.equal(p.styles['--qp-peek-edge'],'0px');
+ p.input(null,'deleteContentBackward',[0,p.ctx.draft.length]);assert.equal(p.ctx.secretPeek.textContent,'');
+ assert.equal(p.classes.has('peek-qp-word'),false);assert.equal(p.styles['--qp-peek-edge'],undefined);
+});
+test('ordinary numeric Peek remains in the original alignment and timer',()=>{
+ const p=fixture();p.ctx.secretMode=true;p.ctx.secretDigits=[0,0];p.ctx.showSecretPeek();
+ assert.equal(p.ctx.secretPeek.textContent,'100');assert.equal(p.classes.has('peek-three-digits'),true);
+ assert.equal(p.classes.has('peek-qp-word'),false);
+ p.ctx.doubleForceEnabled=true;p.ctx.secretDigits=[1,2];p.ctx.secondSecretDigits=[3,4];p.ctx.showSecretPeek();
+ assert.equal(p.ctx.secretPeek.textContent,'1234');assert.equal(p.classes.has('peek-four-digits'),true);
+ assert.equal(p.classes.has('peek-qp-word'),false);
+ assert.equal(p.timeouts.get(p.ctx.secretPeekTimer).ms,5000);
 });
